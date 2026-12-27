@@ -557,19 +557,26 @@ document.addEventListener('click',e=>{const action=e.target.closest('[data-test1
 
 // Bedroom-only lighting studio. Local presets do not require a cloud-data session.
 
-const defaults102=[['Morning','sun',40,0,80,3500],['Focus','book',0,0,100,4000],['Cinema','film',260,65,10],['Evening','moon',35,65,30],['Relax','sparkles',30,75,35],['Sleep','moon',0,0,0],['Amber Glow','sun',30,75,35],['Candlelight','sun',38,80,15],['Golden Hour','sun',40,45,55],['Midnight','moon',20,95,5],['Reading','book',0,0,65,3000],['Cleaning','sun',0,0,100,4000],['Gaming','film',275,75,45]];
+const defaults102=[['Morning','sun',40,0,100,3500],['Focus','book',0,0,100,5000],['Cinema','film',260,65,30],['Evening','moon',35,65,60],['Relax','sparkles',30,75,55],['Sleep','moon',0,0,0],['Amber Glow','sun',30,75,55],['Candlelight','sun',38,80,35],['Golden Hour','sun',40,45,80],['Midnight','moon',20,95,12],['Reading','book',0,0,85,3000],['Cleaning','sun',0,0,100,5000],['Gaming','film',275,75,70]];
 function color102(h,s,k){return k?'kelvin:'+k:'hue:'+h+' saturation:'+(s/100)}
 function patch102(h,s,b,k,d=2){return {power:b>0?'on':'off',...(b>0?{brightness:b/100,color:color102(h,s,k)}:{}),duration:d}}
 let scenes102; try{scenes102=JSON.parse(localStorage.getItem('home.room.scenes102')||'null')}catch{} if(!Array.isArray(scenes102))scenes102=defaults102.map(([name,i,h,s,b,k],n)=>({id:'preset'+n,name,i,favorite:(n<6&&name!=='Relax')||name==='Amber Glow',base:patch102(h,s,b,k,name==='Amber Glow'||name==='Relax'?5:2),per:{},amber:name==='Amber Glow'||name==='Relax'}));
 // Add reading presets once, without replacing any existing custom settings.
 if(!readLocal('home.reading-presets115',false)){
- const presets=[{id:'preset10',name:'Reading',i:'book',favorite:true,base:patch102(0,0,65,3000),per:{},amber:false},{id:'preset13',name:'Night Reading',i:'book',favorite:true,base:patch102(0,0,30,2700),per:{},amber:false}];
+ const presets=[{id:'preset10',name:'Reading',i:'book',favorite:true,base:patch102(0,0,85,3000),per:{},amber:false},{id:'preset13',name:'Night Reading',i:'book',favorite:true,base:patch102(0,0,45,2700),per:{},amber:false}];
  for(const preset of presets){const existing=scenes102.find(s=>s.id===preset.id);if(existing){existing.favorite=true}else if(!scenes102.some(s=>s.name===preset.name)){scenes102.push(preset)}}
  try{localStorage.setItem('home.room.scenes102',JSON.stringify(scenes102));writeLocal('home.reading-presets115',true)}catch{}
 }
+// 116: brighter built-in presets for the two-lamp room. Runs once per device; custom scenes, names and favorites stay as they are.
+if(!readLocal('home.presets116',false)){
+ try{localStorage.setItem('home.room.scenes102.before116',JSON.stringify(scenes102))}catch{}
+ const levels=[...defaults102.map(([name,i,h,s,b,k],n)=>['preset'+n,patch102(h,s,b,k,name==='Amber Glow'||name==='Relax'?5:2)]),['preset13',patch102(0,0,45,2700)]];
+ for(const [id,base] of levels){const x=scenes102.find(s=>s.id===id);if(x){x.base=base;x.per={}}}
+ try{localStorage.setItem('home.room.scenes102',JSON.stringify(scenes102));writeLocal('home.presets116',true)}catch{}
+}
 function saveScenes102(){try{localStorage.setItem('home.room.scenes102',JSON.stringify(scenes102))}catch{toast('Could not save scene on this device')}}
 function roomLights102(){return lights098.filter(l=>l.connected)}
-function scenePatch102(sc,l,i){return sc.per?.[l.id]|| (sc.amber&&i%2===1?patch102(25,90,45,null,5):sc.base)}
+function scenePatch102(sc,l,i){return sc.per?.[l.id]|| (sc.amber&&i%2===1?patch102(25,90,65,null,5):sc.base)}
 function overlay102(l,p){if(p.power)l.power=p.power;if(Number.isFinite(p.brightness))l.brightness=p.brightness;let c=p.color||'';let k=c.match(/kelvin:(\d+)/),h=c.match(/hue:([\d.]+)/),sat=c.match(/saturation:([\d.]+)/);if(/^#[0-9a-f]{6}$/i.test(c)){let [r,g,b]=[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)/255),mx=Math.max(r,g,b),mn=Math.min(r,g,b),delta=mx-mn;let hue=delta?(mx===r?((g-b)/delta+6)%6:mx===g?(b-r)/delta+2:(r-g)/delta+4)*60:0;l.color={...l.color,hue,saturation:mx?delta/mx:0};}if(k)l.color={...l.color,kelvin:+k[1],saturation:0};if(h||sat)l.color={...l.color,...(h?{hue:+h[1]}:{}),...(sat?{saturation:+sat[1]}:{})};}
 const confirmed104=new Map();let retry104=0, serial104=0, notice104='';
 function effective104(l){return l.power==='on'?Math.max(0,Math.min(100,Math.round(Number(l.brightness||0)*100))):0}
