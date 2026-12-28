@@ -176,12 +176,20 @@ html.pin-locked105 #tv,html.pin-locked105 #tvAmb{display:none}
 #tv input:focus{background:#fff;color:#14161f}
 #tv .opts.two{grid-template-columns:1fr 1fr;max-width:680px}
 /* idle clock */
-#tvAmb{position:fixed;inset:0;z-index:50;opacity:0;pointer-events:none;color:#fff;font-family:HomeSans,Inter,Roboto,sans-serif;display:grid;place-content:center;text-align:center;transition:opacity .7s ease}
-#tvAmb>div{transition:transform 3s ease}
-#tvAmb .t{font-size:236px;font-weight:640;letter-spacing:-12px;line-height:1;font-variant-numeric:tabular-nums}
-#tvAmb .d{font-size:32px;font-weight:600}
-#tvAmb .n{font-size:24px;font-weight:560;margin-top:14px;color:#e8eaf2}
-html.tvamb #tv{opacity:0}html.tvamb #tvAmb{opacity:.92}
+#tvAmb{position:fixed;inset:0;z-index:50;opacity:0;visibility:hidden;pointer-events:none;color:#fff;background:#000;font-family:HomeSans,Inter,Roboto,sans-serif;overflow:hidden;transition:opacity .9s ease,visibility 0s .9s}
+#tvAmb .shot2{position:absolute;inset:-5%;background-size:cover;background-position:center;opacity:0;transition:opacity 2.6s ease;will-change:transform,opacity}#tvAmb .shot2.on{opacity:1}
+html.tvamb #tvAmb .shot2{animation:drift 190s linear both}html.tvamb #tvAmb .shot2.back{animation-direction:reverse}
+@keyframes drift{from{transform:translate3d(-1.6%,1%,0) scale(1)}to{transform:translate3d(1.6%,-1%,0) scale(1.09)}}
+#tvAmb .veil{position:absolute;inset:0;background:linear-gradient(#0000 45%,#000000a6)}#tvAmb[data-part=evening] .veil{background-color:#0003}#tvAmb[data-part=night] .veil{background-color:#00000080}
+#tvAmb .info{position:absolute;bottom:52px;left:64px;text-align:left;transition:opacity .8s ease;text-shadow:0 1px 14px #0007}#tvAmb .info.off{opacity:0}#tvAmb .info[data-at="1"]{left:auto;right:64px;text-align:right}#tvAmb .info[data-at="2"]{bottom:78px;left:96px}
+#tvAmb .t{font-size:112px;font-weight:600;letter-spacing:-5px;line-height:1;font-variant-numeric:tabular-nums}#tvAmb .d{font-size:26px;font-weight:600;margin-top:8px;white-space:pre}#tvAmb .n{font-size:22px;font-weight:500;margin-top:8px;color:#e6e8f0}#tvAmb .n:empty{display:none}
+#tvAmb .np{position:absolute;inset:0;opacity:0;transition:opacity .9s ease;background:#000}html.tvnp #tvAmb .np{opacity:1}html.tvnp #tvAmb .shot2{animation:none;opacity:0}
+#tvAmb canvas{position:absolute;inset:-6%;width:112%;height:112%;opacity:.5;filter:saturate(1.25)}
+#tvAmb .npb{position:absolute;inset:0;display:flex;align-items:center;gap:64px;padding:0 96px}#tvAmb .np img{width:430px;height:430px;border-radius:14px;object-fit:cover;box-shadow:0 24px 70px #0009;flex:none}#tvAmb .np img.none{display:none}
+#tvAmb .npt{min-width:0;flex:1;max-width:660px}#tvAmb .np h1{font-size:54px;line-height:60px;font-weight:600;letter-spacing:-1.6px;margin:0;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}#tvAmb .np p{font-size:29px;font-weight:500;color:#ffffffbf;margin:12px 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#tvAmb .npl{height:5px;border-radius:3px;background:#ffffff38;margin-top:36px;overflow:hidden}#tvAmb .npl i{display:block;height:100%;background:#fff;transform-origin:left;transition:transform 2s linear}
+#tvAmb .npc{position:absolute;right:64px;top:44px;font-size:30px;font-weight:600;font-variant-numeric:tabular-nums}
+html.tvamb #tv{opacity:0}html.tvamb #tvAmb{opacity:1;visibility:visible;transition-delay:0s}
 /* morning briefing: a clock and a plain list on black */
 #tvDay{position:fixed;inset:0;z-index:55;color:#fff;font-family:HomeSans,Inter,Roboto,sans-serif;background:#000;opacity:0;pointer-events:none;transition:opacity .5s ease}
 #tvDay>div{height:100%;display:grid;grid-template-columns:1fr 1fr}
