@@ -80,15 +80,13 @@ html.pin-locked105 #tv,html.pin-locked105 #tvAmb{display:none}
 #tv .art.fill::before{left:0;background-position:0 50%}#tv .art.fill::after{right:0;background-position:100% 50%}
 #tv .art.fill img.sq{position:absolute;z-index:1;top:0;left:50%;width:auto;height:100%;max-width:none;border-radius:0;transform:translateX(-50%)}
 .nh{display:flex;justify-content:space-between;align-items:center;margin-bottom:3px}
-#tv .hear{display:flex;align-items:center;gap:7px;padding:6px 13px;border-radius:99px;background:#23263af0;font-size:15.5px;font-weight:620;margin:-4px 0}
-#tv .hear .icon svg{width:18px;height:18px}
 /* home sizing: one 28px rhythm between rows, everything lines up top and bottom, text sized for across the room */
 #pgHome{top:108px;bottom:36px;grid-template-columns:300px minmax(0,1fr);column-gap:40px}
 #pgHome .main{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1.12fr) minmax(0,1fr);gap:28px}
 #pgHome .apps{gap:20px}
 #pgHome .date{font-size:21px;line-height:26px;margin-top:-3px}
 #pgHome .time{font-size:106px;line-height:104px}
-#pgHome .wx{font-size:20px;margin:2px 0 20px}#pgHome .wx b{font-size:26px}
+#pgHome .wx{font-size:20px;margin:9px 0 18px}#pgHome .wx b{font-size:26px}
 #pgHome h2{font-size:19px;line-height:26px}
 #pgHome small{font-size:17px}
 #pgHome .ev{padding:6px 0;font-size:21px}#pgHome .ev i{height:42px}
@@ -212,3 +210,9 @@ html.tv #pinInput105,html.tv .pin-submit105{position:absolute!important;opacity:
 html.tv #pinGate105 button{transition:transform .16s ease}
 html.tv #pinGate105 button:focus{background:#fff!important;color:#14161f!important;transform:scale(1.1)}
 #tvNav button[data-page=Settings]{position:relative}.tvnew #tvNav button[data-page=Settings]:after{content:"";position:absolute;right:12px;top:12px;width:9px;height:9px;border-radius:50%;background:#ff9f0a}
+#tvAmb .np h1:empty{display:none}
+#pgHome .app .song{position:absolute;inset:0;border-radius:20px;overflow:hidden;z-index:3;background:#22252f;text-align:left}
+#pgHome .app .song img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:0}#pgHome .app .song img[hidden],#pgHome .app .song i[hidden]{display:none}
+#pgHome .app .st{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;padding:0 14px 14px;background:linear-gradient(#0000 20%,#000000d9)}
+#pgHome .app .st b,#pgHome .app .st small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}#pgHome .app .st b{font-size:17px;line-height:21px;font-weight:600;color:#fff}#pgHome .app .st small{font-size:14px;line-height:18px;font-weight:500;color:#ffffffc7}
+#pgHome .app .song i{position:absolute;left:0;right:0;bottom:0;height:4px;background:#fff;transform-origin:left;transition:transform 2s linear}

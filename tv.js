@@ -72,7 +72,7 @@ const stepRow=(k,name)=>`<button class="f op row" data-k="${k}" data-step="${k}"
 function step(dir){const k=document.activeElement.dataset.step,n=dir==='right'?5:-5;cfg[k]=k==='travel'?Math.max(0,Math.min(120,cfg.travel+n)):hhmm(mins(cfg[k])+n);document.activeElement.querySelector('em').textContent=stepText(k);clearTimeout(stepT);stepT=setTimeout(saveCfg,500)}
 const rows={
  wake(){cfg.wake=!cfg.wake;saveCfg()},days(){cfg.days=cycle(DAYS.map(x=>x[0]),cfg.days);saveCfg()},rise(){cfg.rise=cfg.rise?0:20;saveCfg()},idle(){localStorage.setItem('home-tv-idle',cycle(IDLES.map(x=>x[0]),idleMin()));repaint()},alarm(){cfg.alarm=!cfg.alarm;saveCfg()},leave(){cfg.leave=cycle(LEAVE.map(x=>x[0]),cfg.leave);saveCfg()},music(){cfg.music=!cfg.music;saveCfg()},wbrief(){localStorage.setItem('home-tv-brief',briefOn()?'0':'1');repaint()},
- heads(){cfg.heads=!cfg.heads;saveCfg()},match(){cfg.match=!cfg.match;saveCfg();applyDim()},dims(){showDim(true)},mins(){cfg.mins=cycle(MINS.map(x=>x[0]),cfg.mins);saveCfg()},sleepAt(){cfg.sleepAt=cycle(NIGHT,cfg.sleepAt);saveCfg()},
+ song(){const x=T?.playing?heard():null;if(!x)toast('Press Update now first');else if(x.denied){if(!T.songAccess?.())toast('Needs a one-time step on your Mac')}else if(x.title)toast('Working: '+x.title);else toast(x.unknown?"The app playing isn't sharing the song":'Play something in Spotify, then come back');repaint()},heads(){cfg.heads=!cfg.heads;saveCfg()},match(){cfg.match=!cfg.match;saveCfg();applyDim()},dims(){showDim(true)},mins(){cfg.mins=cycle(MINS.map(x=>x[0]),cfg.mins);saveCfg()},sleepAt(){cfg.sleepAt=cycle(NIGHT,cfg.sleepAt);saveCfg()},
  rtap(){showRem({v:'pick',id:rem.id,how:'tap'})},rhold(){showRem({v:'pick',id:rem.id,how:'hold'})}};
 // Music lights: the app listens to the TV and drives the bulbs itself, so this only starts, stops and describes it.
 const MUSE=['Gentle','Normal','Strong'];
@@ -160,9 +160,9 @@ Home(){
  const w=wxNow(),c=w?.current,i=c&&wxInfo(c.weather_code);
  put($('#sClock'),`<div class="date">${esc(dateText())}</div><div class="time">${clockText()}</div><div class="wx">${c?`${icon(i[1])}<b>${Math.round(c.temperature_2m)}°</b><span>${esc(i[0])}</span>`:`${icon('cloud')}<span>${display.city?'Loading weather…':'Set your city in Settings'}</span>`}</div>`);
  const ev=upcoming(2),tk=tasksNow(),day=dayKey();
- put($('#sNext'),`<div class="nh"><h2>Up next</h2><button class="f hear" data-k="hear" data-hear>${icon('volume')}Hear my day</button></div>${ev.length?ev.map(e=>`<div class="ev"><i style="background:${color(e)}"></i><span><strong>${esc(e.title)}</strong><small>${e.when} · ${t12(e.time)}</small></span></div>`).join(''):'<p class="none">Nothing in the next week</p>'}`);
+ put($('#sNext'),`<h2>Up next</h2>${ev.length?ev.map(e=>`<div class="ev"><i style="background:${color(e)}"></i><span><strong>${esc(e.title)}</strong><small>${e.when} · ${t12(e.time)}</small></span></div>`).join(''):'<p class="none">Nothing in the next week</p>'}`);
  put($('#sTasks'),`<h2>Tasks</h2>${tk.length?tk.slice(0,ev.length>1?3:4).map(t=>`<button class="f tk ${t.done?'done':''}" data-k="t${esc(t.id)}" data-tasktv="${esc(t.id)}"><u>✓</u><span><strong>${esc(t.title)}</strong>${t.done?'<small>Done · press again to undo</small>':t.due?`<small>${t.due<day?'Overdue':t.due===day?'Today':esc(pretty(t.due))}</small>`:''}</span></button>`).join(''):`<p class="none">All caught up</p>`}`);
- put($('#sApps'),APPS.map(([id,pkg,nm])=>{const got=installed.find(a=>a.pkg===pkg),d=dockApps.find(x=>x.id===id);return got?appTile({...got,name:d?.name||got.name}):d?appTile({pkg,name:d.name,img:d.art,alt:d.alternate},' · Install'):appTile({pkg,name:nm},' · Install')}).join(''));
+ put($('#sApps'),APPS.map(([id,pkg,nm])=>{const got=installed.find(a=>a.pkg===pkg),d=dockApps.find(x=>x.id===id);return got?appTile({...got,name:d?.name||got.name}):d?appTile({pkg,name:d.name,img:d.art,alt:d.alternate},' · Install'):appTile({pkg,name:nm},' · Install')}).join(''));drawSong();
  const h=w?.hourly,at=h?.time?Math.max(0,h.time.findIndex(t=>t>=c.time.slice(0,13)+':00')):0;
  put($('#sGlance'),`<button class="f gc" data-k="gw" data-goto="Calendar" aria-label="This week">${Array.from({length:7},(_,j)=>{const d=shift(day,j),x=asDate(d);return `<span class="${j?'':'td'}"><small>${x.toLocaleDateString('en-US',{weekday:'short'})}</small><b>${x.getDate()}</b><em>${eventsOn(d).slice(0,3).map(e=>`<i style="background:${color(e)}"></i>`).join('')}</em></span>`}).join('')}</button><button class="f gc" data-k="gh" data-goto="Weather" aria-label="Next hours">${h?.time?[1,3,5,7,9].map(j=>{const q=at+j,hr=+(h.time[q]||'T00').slice(11,13);return `<span><small>${(hr%12||12)+(hr<12?' AM':' PM')}</small>${icon(wxInfo(h.weather_code?.[q])[1])}<b class="s">${Math.round(h.temperature_2m[q])}°</b></span>`}).join(''):`<span>${display.city?'Loading weather…':'No city set'}</span>`}</button>`);
  put($('#sLights'),lightsReady()?`<h2>Lights</h2><div class="lrow"><button class="f sc" data-k="pw" data-powertv>${icon('power')}<span>${anyOn()?'Turn off':'Turn on'}</span></button>${scenes102.filter(s=>s.favorite).slice(0,6).map(sceneTile).join('')}</div>`:`<h2>Lights</h2><div class="lrow" style="max-width:260px"><button class="f sc" data-k="pw" data-relight>${icon('light')}<span>${lightBusy098?'Connecting…':'Reconnect'}</span></button></div>`)},
@@ -195,7 +195,7 @@ Settings(){
  voice:()=>`<h1>Voice</h1><p>Press OK on a voice to hear it. The last one you pick is used for your briefing.</p><div class="pbody opts two">${voices===null?'<p class="none">Loading voices…</p>':voices.length?voices.slice(0,14).map((v,i)=>`<button class="f op ${v===voiceNow?'on':''}" data-k="v${i}" data-voice="${esc(v)}">Voice ${i+1}</button>`).join(''):'<p class="none">No voices found on this TV</p>'}</div>`,
  boot:()=>{const b=T?.startState?.()||'off';return `<h1>Open at startup</h1><p>${b==='on'?'Ready. Run the one-time step on your Mac to finish.':'Makes Home the first thing you see. Needs a one-time step on your Mac.'}</p><div class="pbody opts"><button class="f op ${b==='off'?'':'on'}" data-k="bon" data-boot="1">On</button><button class="f op ${b==='off'?'on':''}" data-k="boff" data-boot="0">Off</button></div>`},
  more:()=>{const l=installed.filter(a=>!APPS.some(x=>x[1]===a.pkg));return `<h1>Other TV apps</h1><p>Everything else installed on this TV.</p><div class="pbody more">${l.map(a=>appTile(a)).join('')||'<p class="none">No other apps</p>'}</div>`},
- tv:()=>{const u=ups(),go=u.app||u.pending,b=T?.startState?.()||'active';return `<h1>This TV</h1><p>${T?.updates?`Home ${esc(u.name||'')}. ${esc(u.note||(u.app?`Version ${u.appName} is ready.`:u.pending?'An update is ready.':'Updates by itself from GitHub.'))}`:'Wallpaper, weather, apps and Wi-Fi.'}</p><div class="pbody opts wide">${go?`<button class="f op" data-k="upd" data-upgo>${u.busy?'Working…':'Update now'}</button>`:''}${openRow('wall','Wallpaper')}${openRow('city','Weather city',display.city?.label.split(',')[0])}${openRow('more','Other TV apps')}${b==='active'?'':openRow('boot','Open at startup')}${T?.updates&&!go?`<button class="f op" data-k="upd" data-uplook>${u.busy?'Checking…':'Check for updates'}</button>`:''}<button class="f op" data-k="sys" data-sys>Wi-Fi and TV settings</button><button class="f op" data-k="out" data-outtv>${confirmOut?'Press again to sign out':'Sign out of this TV'}</button></div>`},
+ tv:()=>{const u=ups(),go=u.app||u.pending,b=T?.startState?.()||'active';return `<h1>This TV</h1><p>${T?.updates?`Home ${esc(u.name||'')}. ${esc(u.note||(u.app?`Version ${u.appName} is ready.`:u.pending?'An update is ready.':'Updates by itself from GitHub.'))}`:'Wallpaper, weather, apps and Wi-Fi.'}</p><div class="pbody opts wide">${go?`<button class="f op" data-k="upd" data-upgo>${u.busy?'Working…':'Update now'}</button>`:''}${openRow('wall','Wallpaper')}${openRow('city','Weather city',display.city?.label.split(',')[0])}${openRow('more','Other TV apps')}${row('song','Song info',songLine())}${b==='active'?'':openRow('boot','Open at startup')}${T?.updates&&!go?`<button class="f op" data-k="upd" data-uplook>${u.busy?'Checking…':'Check for updates'}</button>`:''}<button class="f op" data-k="sys" data-sys>Wi-Fi and TV settings</button><button class="f op" data-k="out" data-outtv>${confirmOut?'Press again to sign out':'Sign out of this TV'}</button></div>`},
 }[pane];
  put($('#sPane'),body())}};
 const idleMin=()=>{const v=localStorage.getItem('home-tv-idle');return v===null?5:+v};
@@ -259,7 +259,6 @@ function ok(){const x=document.activeElement;
  else if(d.pane){const f=[...$('#sPane').querySelectorAll('.f')];focus(f.find(y=>y.classList.contains('on'))||f[0])}
  else if(d.wall){dashPrefs.preset=d.wall;dashPrefs.shuffle=false;saveDash083();applyDashBackground083();T?.wallpaper?.(wallURL());repaint()}
  else if(d.citytv){const c=cities[+d.citytv];manualCity107(c);cities=null;lastQuery='';fetchWeather(true);toast('Weather set to '+c.label);upPane()}
- else if('hear'in d)startDay();
  else if(d.voice){voiceNow=d.voice;T?.useVoice?.(d.voice);T?.speak?.("Morning, Isaiah. It's 52 degrees and clear, and you've got one thing today: dinner at 6:30.");repaint()}
  else if(d.boot){T?.setStart?.(d.boot==='1');setTimeout(repaint,350)}
  else if('upgo'in d)T.updateNow();
@@ -285,13 +284,24 @@ function drawAmb(){const w=wxNow(),n=upcoming(1)[0],t=new Date(),soon=n&&n.when=
  amb.querySelector('.t').textContent=amb.querySelector('.npc').textContent=clockText();amb.querySelector('.d').textContent=[dateText(),w?.current?Math.round(w.current.temperature_2m)+'°':''].filter(Boolean).join('   ');amb.querySelector('.n').textContent=soon?n.title+', '+t12(n.time):'';amb.dataset.part=part()}
 const heard=()=>{try{return JSON.parse(T?.playing?.()||'{}')}catch{return {}}};
 function drawNow(){if(!np)return;const k=np.title+'|'+np.artist+'|'+np.art,q=x=>amb.querySelector(x);
- if(k!==npKey){npKey=k;q('.np h1').textContent=np.title;q('.np p').textContent=np.artist;const im=q('.np img'),u=np.art?T.cover():'';im.classList.toggle('none',!u);
+ if(k!==npKey){npKey=k;q('.np h1').textContent=np.title;q('.np p').textContent=np.artist;const im=q('.np img'),u=coverOf(np);im.classList.toggle('none',!u);
   if(u){im.onload=()=>{const c=q('canvas'),x=c.getContext('2d');x.filter='blur(20px)';x.drawImage(im,0,im.naturalHeight*.2,im.naturalWidth,im.naturalHeight*.6,-40,-30,240,150);x.filter='none'};im.onerror=()=>im.classList.add('none');im.src=u}else{const x=q('canvas').getContext('2d');x.fillStyle='#2a2d42';x.fillRect(0,0,160,90)}
   q('.npb').animate([{opacity:0,transform:'translate3d(0,14px,0)'},{opacity:1,transform:'none'}],{duration:500,easing:'ease-out'})}
  q('.npl').style.display=np.dur>0?'':'none';if(np.dur>0)q('.npl i').style.transform=`scaleX(${Math.max(0,Math.min(1,np.pos/np.dur))})`}
-function listen(){if(document.hidden||locked()||!T?.playing||!idleMin()||dayOn||goBy)return;const x=heard();
- if(x.title){np=x;npGone=0;if(!inAmb&&Date.now()-idleAt>30000)startAmb();if(inAmb){root.classList.add('tvnp');drawNow()}}
- else if(np&&!npGone)npGone=Date.now();else if(np&&Date.now()-npGone>8000){np=null;npKey='';root.classList.remove('tvnp');if(inAmb&&Date.now()-idleAt<idleMin()*60000)stopAmb();else if(inAmb)nextShot()}}
+// The Spotify card on Home shows the song while it plays. It sits on top of the logo, so the card itself never moves.
+let coverKey='',coverURL='';
+const coverOf=x=>{const k=x.title+'|'+x.artist+'|'+x.art;if(k!==coverKey){coverKey=k;coverURL=x.art?T.cover():''}return coverURL};
+function drawSong(){const t=$('#sApps [data-app="com.spotify.tv.android"]');if(!t)return;let w=t.querySelector('.song');const x=np&&!npGone&&(!np.app||np.app==='com.spotify.tv.android')?np:null;
+ if(!x){if(w){w.remove();t.classList.remove('live')}return}
+ if(!w){w=el('<span class="song"><img alt=""><span class="st"><b></b><small></small></span><i></i></span>');t.append(w);t.classList.add('live')}
+ const k=x.title+'|'+x.artist+'|'+x.art;if(w.dataset.k!==k){w.dataset.k=k;w.querySelector('b').textContent=x.title;w.querySelector('small').textContent=x.artist;const im=w.querySelector('img'),u=coverOf(x);im.onerror=()=>im.hidden=true;im.hidden=!u;if(u)im.src=u}
+ const p=w.querySelector('i');p.hidden=!(x.dur>0);if(x.dur>0)p.style.transform=`scaleX(${Math.max(0,Math.min(1,x.pos/x.dur))})`}
+let songState='';
+function songLine(){const x=T?.playing?heard():null;return !x?'Update the app first':x.denied?'Not allowed yet':x.title?x.title:x.unknown?"Can't see the song":'No music playing'}
+function listen(){if(document.hidden||locked()||!T?.playing)return;const x=heard();
+ if(x.title){np=x;npGone=0;if(idleMin()&&!dayOn&&!goBy){if(!inAmb&&Date.now()-idleAt>30000)startAmb();if(inAmb){root.classList.add('tvnp');drawNow()}}}
+ else if(np){if(!npGone)npGone=Date.now();if(Date.now()-npGone>8000){np=null;npKey='';root.classList.remove('tvnp');if(inAmb&&Date.now()-idleAt<idleMin()*60000)stopAmb();else if(inAmb)nextShot()}}
+ if(page==='Home')drawSong();else if(page==='Settings'&&songState!==(songState=songLine()))repaint()}
 setInterval(listen,2000);
 setInterval(()=>{if(inAmb&&!np&&!document.hidden&&Date.now()-shotAt>180000)nextShot()},5000);
 function startAmb(){if(inAmb||goBy||locked())return;inAmb=true;T?.resting?.();drawAmb();root.classList.add('tvamb');if(!np)nextShot()}
@@ -371,7 +381,7 @@ window.tvBack=function(){idleAt=Date.now();lastActivity=idleAt;
 window.tvHomeKey=function(){idleAt=Date.now();upFlow=false;stopGo();if(dayOn)stopDay();if(inAmb)stopAmb();if(!locked()){go('Home');enter()}};
 window.tvRefresh=repaint;
 window.tvAppsChanged=()=>{loadApps();repaint()};
-document.addEventListener('visibilitychange',()=>{idleAt=Date.now();if(document.hidden){upFlow=false;stopDay();stopGo()}else{if(inAmb)stopAmb();repaint();morning()}});
+document.addEventListener('visibilitychange',()=>{idleAt=Date.now();if(document.hidden){upFlow=false;stopDay();stopGo()}else{if(inAmb)stopAmb();repaint();morning();listen()}});
 // ---------- start ----------
 if(!localStorage.getItem('home-tv-city')){localStorage.setItem('home-tv-city','1');manualCity107({label:'Surprise, Arizona',lat:33.63,lon:-112.37});fetchWeather(true)}
 // The passcode is asked once to connect the TV. After that it only returns if you sign out or the sign-in is revoked.
