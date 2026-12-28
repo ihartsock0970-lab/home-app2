@@ -52,3 +52,4 @@
 .ph-on [data-settings094=weather]{display:none!important}
 @media(prefers-reduced-motion:reduce){.ph-sw i{transition:none}}
 .ph-on:not(.ph-mine) body .shell #view{padding-bottom:72px!important}
+#ph .ph-warn{font-size:16px;line-height:21px;color:#ffc069;padding:0 6px 14px}

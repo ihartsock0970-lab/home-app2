@@ -24,6 +24,7 @@ const mood=()=>scenes102.find(s=>s.id===lightScene098)?.name||'Custom';
 function nextEvents(){const t=dayKey(),n=new Date(),now=String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0');
  const today=eventsOn(t).filter(e=>!e.time||(e.end&&e.end>e.time?e.end:e.time)>=now);if(today.length)return ['Today',today];
  for(let i=1;i<8;i++){const l=eventsOn(shift(t,i));if(l.length)return [dayName(shift(t,i)),l]}return ['Coming up',[]]}
+const lost=()=>{const l=lights098.filter(x=>!x.connected).map(x=>esc(x.label||'A light'));return l.length?`<p class="ph-warn">${l.join(' and ')} ${l.length>1?"aren't":"isn't"} responding. Check the switch.</p>`:''};
 const views={
 Overview(){const ok=liveReady098()&&roomLights102().length,on=ok&&lit(),[when,ev]=nextEvents(),tk=open();
  return head(fmt(dayKey(),{weekday:'long',month:'short',day:'numeric'}),btn('gear','Settings','data-tab="Settings"'),btn('plus','Add','data-phadd'))
@@ -40,9 +41,9 @@ Tasks(){const t=dayKey(),l=open(),done=visibleTasks090().filter(x=>!x.habit&&x.d
  return head('Tasks',btn('plus','New task','data-new="task"'))+(l.length?'':'<section class="ph-c"><p class="ph-none">All done. Tap + to add something.</p></section>')
  +card('Overdue',l.filter(x=>x.due&&x.due<t),true)+card('Today',l.filter(x=>x.due===t))+card('Coming up',l.filter(x=>x.due>t),true)+card('Anytime',l.filter(x=>!x.due))
  +(done.length?`<section class="ph-c ph-done"><button class="ph-line" data-phdone aria-expanded="${doneOpen}">Done<span>${done.length}</span></button>${doneOpen?done.slice(-30).reverse().map(x=>tkRow(x)).join(''):''}</section>`:'')},
-Lighting(){if(!liveReady098()||!roomLights102().length)return head('Lights')+`<section class="ph-c"><p class="ph-none">${esc(why())}</p><button class="ph-more" data-lifx-refresh>Try again</button></section>`;
+Lighting(){if(!liveReady098()||!roomLights102().length)return head('Lights')+(liveReady098()?lost():'')+`<section class="ph-c"><p class="ph-none">${liveReady098()?'No lights are reachable right now.':esc(why())}</p><button class="ph-more" data-lifx-refresh>Try again</button></section>`;
  const on=lit(),lv=groupLevel104(),fav=scenes102.filter(s=>s.favorite),few=(fav.length>=4?fav:scenes102).slice(0,8),list=allScenes?scenes102:few;
- return head('Lights')+`<section class="ph-c ph-main ${on?'on':''}"><button class="ph-pw" data-phpower aria-label="Turn lights ${on?'off':'on'}">${ic('power',34,2)}<span><b>${on?'On':'Off'}</b><small>${on?esc(mood()):'Tap to turn on'}</small></span></button><div class="ph-bar" role="slider" tabindex="0" aria-label="Brightness" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${on?lv:0}" style="--v:${on?lv:0}%"><i></i><b>${on?lv:0}%</b></div></section>`
+ return head('Lights')+lost()+`<section class="ph-c ph-main ${on?'on':''}"><button class="ph-pw" data-phpower aria-label="Turn lights ${on?'off':'on'}">${ic('power',34,2)}<span><b>${on?'On':'Off'}</b><small>${on?esc(mood()):'Tap to turn on'}</small></span></button><div class="ph-bar" role="slider" tabindex="0" aria-label="Brightness" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${on?lv:0}" style="--v:${on?lv:0}%"><i></i><b>${on?lv:0}%</b></div></section>`
  +`<div class="ph-sc">${list.map(s=>`<button data-scene="${esc(s.id)}" class="${on&&lightScene098===s.id?'sel':''}" style="--t:${tint103(s)}">${icon(s.i)}<span>${esc(s.name)}</span></button>`).join('')}</div>`
  +(scenes102.length>few.length?`<button class="ph-c ph-line" data-phall>${allScenes?'Fewer presets':'All presets'}<span>${allScenes?'':scenes102.length}</span></button>`:'')
  +`<button class="ph-c ph-line" data-phfull>Edit presets, colors and schedules${ic('next',18,2)}</button>`}};
