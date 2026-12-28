@@ -12,7 +12,7 @@ const tv=el(`<div id="tv"><nav id="tvNav">${PAGES.map(([k,n])=>`<button class="f
 <section class="pg" id="pgCalendar"><div class="days" id="sDays"></div><div class="card agenda" id="sAgenda"></div></section>
 <section class="pg" id="pgWeather"></section>
 <section class="pg" id="pgSettings"><div class="menu" id="sMenu"></div><div class="card pane" id="sPane"></div></section></div>`);
-const amb=el('<div id="tvAmb"><div class="shot2"></div><div class="shot2"></div><div class="veil"></div><div class="info"><div class="t"></div><div class="d"></div><div class="n"></div></div><div class="np"><canvas width="160" height="90"></canvas><div class="npb"><img alt=""><div class="npt"><h1></h1><p></p><div class="npl"><i></i></div></div></div><div class="npc"></div></div></div>');
+const amb=el('<div id="tvAmb"><div class="shot2"></div><div class="shot2"></div><div class="veil"></div><div class="info"><div class="t"></div><div class="d"></div><div class="n"></div></div><div class="np"><div class="npa"></div><div class="npt"><h1></h1><p></p></div><div class="npc"></div></div></div>');
 document.body.append(tv,amb);
 const $=s=>tv.querySelector(s),pgEl=p=>$('#pg'+p),nav=$('#tvNav');
 let page='Home',pane='wake',selDay=dayKey(),idleAt=Date.now(),inAmb=false,held=new Map(),dragLevel=null,confirmOut=false,cities=null,lastQuery='';
@@ -162,7 +162,7 @@ Home(){
  const ev=upcoming(2),tk=tasksNow(),day=dayKey();
  put($('#sNext'),`<h2>Up next</h2>${ev.length?ev.map(e=>`<div class="ev"><i style="background:${color(e)}"></i><span><strong>${esc(e.title)}</strong><small>${e.when} · ${t12(e.time)}</small></span></div>`).join(''):'<p class="none">Nothing in the next week</p>'}`);
  put($('#sTasks'),`<h2>Tasks</h2>${tk.length?tk.slice(0,ev.length>1?3:4).map(t=>`<button class="f tk ${t.done?'done':''}" data-k="t${esc(t.id)}" data-tasktv="${esc(t.id)}"><u>✓</u><span><strong>${esc(t.title)}</strong>${t.done?'<small>Done · press again to undo</small>':t.due?`<small>${t.due<day?'Overdue':t.due===day?'Today':esc(pretty(t.due))}</small>`:''}</span></button>`).join(''):`<p class="none">All caught up</p>`}`);
- put($('#sApps'),APPS.map(([id,pkg,nm])=>{const got=installed.find(a=>a.pkg===pkg),d=dockApps.find(x=>x.id===id);return got?appTile({...got,name:d?.name||got.name}):d?appTile({pkg,name:d.name,img:d.art,alt:d.alternate},' · Install'):appTile({pkg,name:nm},' · Install')}).join(''));drawSong();
+ put($('#sApps'),APPS.map(([id,pkg,nm])=>{const got=installed.find(a=>a.pkg===pkg),d=dockApps.find(x=>x.id===id);return got?appTile({...got,name:d?.name||got.name}):d?appTile({pkg,name:d.name,img:d.art,alt:d.alternate},' · Install'):appTile({pkg,name:nm},' · Install')}).join(''));
  const h=w?.hourly,at=h?.time?Math.max(0,h.time.findIndex(t=>t>=c.time.slice(0,13)+':00')):0;
  put($('#sGlance'),`<button class="f gc" data-k="gw" data-goto="Calendar" aria-label="This week">${Array.from({length:7},(_,j)=>{const d=shift(day,j),x=asDate(d);return `<span class="${j?'':'td'}"><small>${x.toLocaleDateString('en-US',{weekday:'short'})}</small><b>${x.getDate()}</b><em>${eventsOn(d).slice(0,3).map(e=>`<i style="background:${color(e)}"></i>`).join('')}</em></span>`}).join('')}</button><button class="f gc" data-k="gh" data-goto="Weather" aria-label="Next hours">${h?.time?[1,3,5,7,9].map(j=>{const q=at+j,hr=+(h.time[q]||'T00').slice(11,13);return `<span><small>${(hr%12||12)+(hr<12?' AM':' PM')}</small>${icon(wxInfo(h.weather_code?.[q])[1])}<b class="s">${Math.round(h.temperature_2m[q])}°</b></span>`}).join(''):`<span>${display.city?'Loading weather…':'No city set'}</span>`}</button>`);
  put($('#sLights'),lightsReady()?`<h2>Lights</h2><div class="lrow"><button class="f sc" data-k="pw" data-powertv>${icon('power')}<span>${anyOn()?'Turn off':'Turn on'}</span></button>${scenes102.filter(s=>s.favorite).slice(0,6).map(sceneTile).join('')}</div>`:`<h2>Lights</h2><div class="lrow" style="max-width:260px"><button class="f sc" data-k="pw" data-relight>${icon('light')}<span>${lightBusy098?'Connecting…':'Reconnect'}</span></button></div>`)},
@@ -283,25 +283,26 @@ function nextShot(tries=0){const l=SHOTS[part()].filter(n=>shotURL(n));if(!l.len
 function drawAmb(){const w=wxNow(),n=upcoming(1)[0],t=new Date(),soon=n&&n.when==='Today'&&n.time&&(+n.time.slice(0,2)*60+ +n.time.slice(3)-t.getHours()*60-t.getMinutes())<=120;
  amb.querySelector('.t').textContent=amb.querySelector('.npc').textContent=clockText();amb.querySelector('.d').textContent=[dateText(),w?.current?Math.round(w.current.temperature_2m)+'°':''].filter(Boolean).join('   ');amb.querySelector('.n').textContent=soon?n.title+', '+t12(n.time):'';amb.dataset.part=part()}
 const heard=()=>{try{return JSON.parse(T?.playing?.()||'{}')}catch{return {}}};
-function drawNow(){if(!np)return;const k=np.title+'|'+np.artist+'|'+np.art,q=x=>amb.querySelector(x);
- if(k!==npKey){npKey=k;q('.np h1').textContent=np.title;q('.np p').textContent=np.artist;const im=q('.np img'),u=coverOf(np);im.classList.toggle('none',!u);
-  if(u){im.onload=()=>{const c=q('canvas'),x=c.getContext('2d');x.filter='blur(20px)';x.drawImage(im,0,im.naturalHeight*.2,im.naturalWidth,im.naturalHeight*.6,-40,-30,240,150);x.filter='none'};im.onerror=()=>im.classList.add('none');im.src=u}else{const x=q('canvas').getContext('2d');x.fillStyle='#2a2d42';x.fillRect(0,0,160,90)}
-  q('.npb').animate([{opacity:0,transform:'translate3d(0,14px,0)'},{opacity:1,transform:'none'}],{duration:500,easing:'ease-out'})}
- q('.npl').style.display=np.dur>0?'':'none';if(np.dur>0)q('.npl i').style.transform=`scaleX(${Math.max(0,Math.min(1,np.pos/np.dur))})`}
-// The Spotify card on Home shows the song while it plays. It sits on top of the logo, so the card itself never moves.
+// Now Playing: the cover fills the right side and fades into one dark color taken from it.
+function shade(im){try{const c=document.createElement('canvas');c.width=c.height=40;const x=c.getContext('2d');x.drawImage(im,0,0,40,40);const d=x.getImageData(0,0,40,40).data,bins=Array.from({length:18},()=>[0,0,0]);let all=0;
+ for(let i=0;i<d.length;i+=4){const r=d[i]/255,g=d[i+1]/255,b=d[i+2]/255,hi=Math.max(r,g,b),lo=Math.min(r,g,b),k=hi-lo;if(k<.06||hi<.08)continue;const h=(hi===r?((g-b)/k+6)%6:hi===g?(b-r)/k+2:(r-g)/k+4)*60,near=(i/4%40)<14?1.6:1,warm=h>8&&h<52?(k/hi>.75?.6:.22):1,w=k*near*warm,o=bins[Math.floor(h/20)%18];o[0]+=w;o[1]+=w*(h%20);o[2]+=w*k/hi;all+=w}
+ if(all<14)return '#141518';let n=0;bins.forEach((o,q)=>{if(o[0]>bins[n][0])n=q});const o=bins[n],sat=Math.min(.5,Math.max(.26,o[2]/o[0]*.85));return `hsl(${Math.round(n*20+o[1]/o[0])},${Math.round(sat*100)}%,13%)`}catch{return '#141518'}}
+function drawNow(){if(!np)return;const k=np.title+'|'+np.artist+'|'+np.art;if(k===npKey)return;npKey=k;const q=x=>amb.querySelector(x),box=q('.npa'),u=coverOf(np),t=q('.npt');
+ const words=()=>{q('.np h1').textContent=np.title;q('.np h1').className=np.title.length>44?'xs':np.title.length>22?'sm':'';q('.np p').textContent=np.artist;t.animate([{opacity:0,transform:'translate3d(0,12px,0)'},{opacity:1,transform:'none'}],{duration:600,easing:'ease-out'})};
+ const show=im=>{if(npKey!==k||!np)return;[...box.children].forEach(o=>{o.classList.remove('on');setTimeout(()=>o.remove(),1100)});q('.np').style.backgroundColor=im?shade(im):'#141518';if(im){box.append(im);void im.offsetWidth;im.classList.add('on')}words()};
+ if(!u)return show();const load=cors=>{const im=new Image();if(cors)im.crossOrigin='anonymous';im.onload=()=>show(im);im.onerror=()=>cors?load(false):show();im.src=u};load(/^http/.test(u))}
+// What's playing, in the empty corner beside the menu, on every page.
 let coverKey='',coverURL='';
 const coverOf=x=>{const k=x.title+'|'+x.artist+'|'+x.art;if(k!==coverKey){coverKey=k;coverURL=x.art?T.cover():''}return coverURL};
-function drawSong(){const t=$('#sApps [data-app="com.spotify.tv.android"]');if(!t)return;let w=t.querySelector('.song');const x=np&&!npGone&&(!np.app||np.app==='com.spotify.tv.android')?np:null;
- if(!x){if(w){w.remove();t.classList.remove('live')}return}
- if(!w){w=el('<span class="song"><img alt=""><span class="st"><b></b><small></small></span><i></i></span>');t.append(w);t.classList.add('live')}
- const k=x.title+'|'+x.artist+'|'+x.art;if(w.dataset.k!==k){w.dataset.k=k;w.querySelector('b').textContent=x.title;w.querySelector('small').textContent=x.artist;const im=w.querySelector('img'),u=coverOf(x);im.onerror=()=>im.hidden=true;im.hidden=!u;if(u)im.src=u}
- const p=w.querySelector('i');p.hidden=!(x.dur>0);if(x.dur>0)p.style.transform=`scaleX(${Math.max(0,Math.min(1,x.pos/x.dur))})`}
+const mini=el('<div id="tvMini"><img alt=""><span><b></b><small></small></span></div>');tv.append(mini);
+function drawSong(){const x=np&&!npGone?np:null;if(!x){mini.classList.remove('on');return}
+ const k=x.title+'|'+x.artist+'|'+x.art;if(mini.dataset.k!==k){mini.dataset.k=k;mini.querySelector('b').textContent=x.title;mini.querySelector('small').textContent=x.artist;const im=mini.querySelector('img'),u=coverOf(x);im.onerror=()=>im.hidden=true;im.hidden=!u;if(u)im.src=u}mini.classList.add('on')}
 let songState='';
 function songLine(){const x=T?.playing?heard():null;return !x?'Update the app first':x.denied?'Not allowed yet':x.title?x.title:x.unknown?"Can't see the song":'No music playing'}
 function listen(){if(document.hidden||locked()||!T?.playing)return;const x=heard();
  if(x.title){np=x;npGone=0;if(idleMin()&&!dayOn&&!goBy){if(!inAmb&&Date.now()-idleAt>30000)startAmb();if(inAmb){root.classList.add('tvnp');drawNow()}}}
  else if(np){if(!npGone)npGone=Date.now();if(Date.now()-npGone>8000){np=null;npKey='';root.classList.remove('tvnp');if(inAmb&&Date.now()-idleAt<idleMin()*60000)stopAmb();else if(inAmb)nextShot()}}
- if(page==='Home')drawSong();else if(page==='Settings'&&songState!==(songState=songLine()))repaint()}
+ drawSong();if(page==='Settings'&&songState!==(songState=songLine()))repaint()}
 setInterval(listen,2000);
 setInterval(()=>{if(inAmb&&!np&&!document.hidden&&Date.now()-shotAt>180000)nextShot()},5000);
 function startAmb(){if(inAmb||goBy||locked())return;inAmb=true;T?.resting?.();drawAmb();root.classList.add('tvamb');if(!np)nextShot()}
