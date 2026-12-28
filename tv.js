@@ -72,7 +72,7 @@ const stepRow=(k,name)=>`<button class="f op row" data-k="${k}" data-step="${k}"
 function step(dir){const k=document.activeElement.dataset.step,n=dir==='right'?5:-5;cfg[k]=k==='travel'?Math.max(0,Math.min(120,cfg.travel+n)):hhmm(mins(cfg[k])+n);document.activeElement.querySelector('em').textContent=stepText(k);clearTimeout(stepT);stepT=setTimeout(saveCfg,500)}
 const rows={
  wake(){cfg.wake=!cfg.wake;saveCfg()},days(){cfg.days=cycle(DAYS.map(x=>x[0]),cfg.days);saveCfg()},rise(){cfg.rise=cfg.rise?0:20;saveCfg()},idle(){localStorage.setItem('home-tv-idle',cycle(IDLES.map(x=>x[0]),idleMin()));repaint()},alarm(){cfg.alarm=!cfg.alarm;saveCfg()},leave(){cfg.leave=cycle(LEAVE.map(x=>x[0]),cfg.leave);saveCfg()},music(){cfg.music=!cfg.music;saveCfg()},wbrief(){localStorage.setItem('home-tv-brief',briefOn()?'0':'1');repaint()},
- song(){const x=T?.playing?heard():null;if(!x)toast('Press Update now first');else if(x.denied){if(!T.songAccess?.())toast('Needs a one-time step on your Mac')}else if(x.title)toast('Working: '+x.title);else toast(x.unknown?"The app playing isn't sharing the song":'Play something in Spotify, then come back');repaint()},heads(){cfg.heads=!cfg.heads;saveCfg()},match(){cfg.match=!cfg.match;saveCfg();applyDim()},dims(){showDim(true)},mins(){cfg.mins=cycle(MINS.map(x=>x[0]),cfg.mins);saveCfg()},sleepAt(){cfg.sleepAt=cycle(NIGHT,cfg.sleepAt);saveCfg()},
+ heads(){cfg.heads=!cfg.heads;saveCfg()},match(){cfg.match=!cfg.match;saveCfg();applyDim()},dims(){showDim(true)},mins(){cfg.mins=cycle(MINS.map(x=>x[0]),cfg.mins);saveCfg()},sleepAt(){cfg.sleepAt=cycle(NIGHT,cfg.sleepAt);saveCfg()},
  rtap(){showRem({v:'pick',id:rem.id,how:'tap'})},rhold(){showRem({v:'pick',id:rem.id,how:'hold'})}};
 // Music lights: the app listens to the TV and drives the bulbs itself, so this only starts, stops and describes it.
 const MUSE=['Gentle','Normal','Strong'];
@@ -195,7 +195,7 @@ Settings(){
  voice:()=>`<h1>Voice</h1><p>Press OK on a voice to hear it. The last one you pick is used for your briefing.</p><div class="pbody opts two">${voices===null?'<p class="none">Loading voices…</p>':voices.length?voices.slice(0,14).map((v,i)=>`<button class="f op ${v===voiceNow?'on':''}" data-k="v${i}" data-voice="${esc(v)}">Voice ${i+1}</button>`).join(''):'<p class="none">No voices found on this TV</p>'}</div>`,
  boot:()=>{const b=T?.startState?.()||'off';return `<h1>Open at startup</h1><p>${b==='on'?'Ready. Run the one-time step on your Mac to finish.':'Makes Home the first thing you see. Needs a one-time step on your Mac.'}</p><div class="pbody opts"><button class="f op ${b==='off'?'':'on'}" data-k="bon" data-boot="1">On</button><button class="f op ${b==='off'?'on':''}" data-k="boff" data-boot="0">Off</button></div>`},
  more:()=>{const l=installed.filter(a=>!APPS.some(x=>x[1]===a.pkg));return `<h1>Other TV apps</h1><p>Everything else installed on this TV.</p><div class="pbody more">${l.map(a=>appTile(a)).join('')||'<p class="none">No other apps</p>'}</div>`},
- tv:()=>{const u=ups(),go=u.app||u.pending,b=T?.startState?.()||'active';return `<h1>This TV</h1><p>${T?.updates?`Home ${esc(u.name||'')}. ${esc(u.note||(u.app?`Version ${u.appName} is ready.`:u.pending?'An update is ready.':'Updates by itself from GitHub.'))}`:'Wallpaper, weather, apps and Wi-Fi.'}</p><div class="pbody opts wide">${go?`<button class="f op" data-k="upd" data-upgo>${u.busy?'Working…':'Update now'}</button>`:''}${openRow('wall','Wallpaper')}${openRow('city','Weather city',display.city?.label.split(',')[0])}${openRow('more','Other TV apps')}${row('song','Song info',songLine())}${b==='active'?'':openRow('boot','Open at startup')}${T?.updates&&!go?`<button class="f op" data-k="upd" data-uplook>${u.busy?'Checking…':'Check for updates'}</button>`:''}<button class="f op" data-k="sys" data-sys>Wi-Fi and TV settings</button><button class="f op" data-k="out" data-outtv>${confirmOut?'Press again to sign out':'Sign out of this TV'}</button></div>`},
+ tv:()=>{const u=ups(),go=u.app||u.pending,b=T?.startState?.()||'active';return `<h1>This TV</h1><p>${T?.updates?`Home ${esc(u.name||'')}. ${esc(u.note||(u.app?`Version ${u.appName} is ready.`:u.pending?'An update is ready.':'Updates by itself from GitHub.'))}`:'Wallpaper, weather, apps and Wi-Fi.'}</p><div class="pbody opts wide">${go?`<button class="f op" data-k="upd" data-upgo>${u.busy?'Working…':'Update now'}</button>`:''}${openRow('wall','Wallpaper')}${openRow('city','Weather city',display.city?.label.split(',')[0])}${openRow('more','Other TV apps')}${b==='active'?'':openRow('boot','Open at startup')}${T?.updates&&!go?`<button class="f op" data-k="upd" data-uplook>${u.busy?'Checking…':'Check for updates'}</button>`:''}<button class="f op" data-k="sys" data-sys>Wi-Fi and TV settings</button><button class="f op" data-k="out" data-outtv>${confirmOut?'Press again to sign out':'Sign out of this TV'}</button></div>`},
 }[pane];
  put($('#sPane'),body())}};
 const idleMin=()=>{const v=localStorage.getItem('home-tv-idle');return v===null?5:+v};
@@ -276,28 +276,33 @@ tv.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='listTv'){T
 const SHOTS={morning:['Yosemite','Misty','Alpine','Redwoods','Coast'],day:['Coast','Pacific','Alpine','White Sands','Yosemite','Redwoods'],evening:['Sky','White Sands','Pacific','Coast','Yosemite'],night:['Stars','Misty','Pacific','Sky']};
 const part=()=>{const h=new Date().getHours();return h<5||h>=20?'night':h<10?'morning':h<17?'day':'evening'};
 const shotURL=n=>n==='Sky'?'sky.jpg':photoURL(n);
-let shotI=0,shotSide=0,shotAt=0,corner=0,np=null,npGone=0;
+let shotI=0,shotSide=0,shotAt=0,corner=0;
 function nextShot(tries=0){const l=SHOTS[part()].filter(n=>shotURL(n));if(!l.length||tries>l.length)return;const u=shotURL(l[shotI++%l.length]),im=new Image();
  im.onerror=()=>nextShot(tries+1);im.onload=async()=>{try{await im.decode()}catch{}if(!inAmb)return;const p=amb.querySelectorAll('.shot2'),a=p[shotSide^=1],b=p[shotSide^1];a.style.backgroundImage=`url("${u}")`;a.style.animation='none';void a.offsetWidth;a.style.animation='';a.classList.toggle('back',shotI%2===0);a.classList.add('on');b.classList.remove('on');
   const n=amb.querySelector('.info');n.classList.add('off');setTimeout(()=>{n.dataset.at=corner++%3;n.classList.remove('off')},900)};im.src=u;shotAt=Date.now()}
 function drawAmb(){const w=wxNow(),n=upcoming(1)[0],t=new Date(),soon=n&&n.when==='Today'&&n.time&&(+n.time.slice(0,2)*60+ +n.time.slice(3)-t.getHours()*60-t.getMinutes())<=120;
  amb.querySelector('.t').textContent=clockText();amb.querySelector('.d').textContent=[dateText(),w?.current?Math.round(w.current.temperature_2m)+'°':''].filter(Boolean).join('   ');amb.querySelector('.n').textContent=soon?n.title+', '+t12(n.time):'';amb.dataset.part=part()}
-const heard=()=>{try{return JSON.parse(T?.playing?.()||'{}')}catch{return {}}};
-// What's playing, in the top left corner beside the menu, on every page.
-let coverKey='',coverURL='';
-const coverOf=x=>{const k=x.title+'|'+x.artist+'|'+x.art;if(k!==coverKey){coverKey=k;coverURL=x.art?T.cover():''}return coverURL};
-const mini=el('<div id="tvMini"><img alt=""><span><b></b><small></small></span></div>');tv.append(mini);
-function drawSong(){const x=np&&!npGone?np:null;if(!x){mini.classList.remove('on');return}
- const k=x.title+'|'+x.artist+'|'+x.art;if(mini.dataset.k!==k){mini.dataset.k=k;mini.querySelector('b').textContent=x.title;mini.querySelector('small').textContent=x.artist;const im=mini.querySelector('img'),u=coverOf(x);im.onerror=()=>im.hidden=true;im.hidden=!u;if(u)im.src=u}mini.classList.add('on')}
-let songState='';
-function songLine(){const x=T?.playing?heard():null;return !x?'Update the app first':x.denied?'Not allowed yet':x.title?x.title:x.unknown?"Can't see the song":'No music playing'}
-function listen(){if(document.hidden||locked()||!T?.playing)return;const x=heard();
- if(x.title){np=x;npGone=0}else if(np){if(!npGone)npGone=Date.now();if(Date.now()-npGone>8000)np=null}
- drawSong();if(page==='Settings'&&songState!==(songState=songLine()))repaint()}
-setInterval(listen,2000);
 setInterval(()=>{if(inAmb&&!document.hidden&&Date.now()-shotAt>180000)nextShot()},5000);
 function startAmb(){if(inAmb||goBy||locked())return;inAmb=true;T?.resting?.();drawAmb();root.classList.add('tvamb');nextShot()}
 function stopAmb(){inAmb=false;root.classList.remove('tvamb');repaint()}
+// What's playing lives in the menu pill. The pill opens to show a new song, then sits around the menu with the cover and moving bars.
+const isle=el(`<div id="tvIsle"><span class="ig"></span><span class="ic">${icon('volume')}<img alt=""></span><span class="it"><b></b><small></small></span><span class="ib"><i></i><i></i><i></i><i></i></span></div>`);nav.append(isle);
+let np=null,npGone=0,isleSong='',isleArt='',isleTimer=0;
+const heard=()=>{try{return JSON.parse(T?.playing?.()||'{}')}catch{return {}}};
+const shrink=()=>{clearTimeout(isleTimer);nav.classList.remove('big')};
+/** One clear color from the cover, light enough for the bars. Skin and wood tones count for less. */
+function tone(im){try{const c=document.createElement('canvas');c.width=c.height=32;const x=c.getContext('2d');x.drawImage(im,0,0,32,32);const d=x.getImageData(0,0,32,32).data,bins=Array.from({length:18},()=>[0,0]);
+ for(let i=0;i<d.length;i+=4){const r=d[i]/255,g=d[i+1]/255,b=d[i+2]/255,hi=Math.max(r,g,b),k=hi-Math.min(r,g,b);if(k<.08)continue;const h=(hi===r?((g-b)/k+6)%6:hi===g?(b-r)/k+2:(r-g)/k+4)*60,w=k*(h>8&&h<52?.4:1),o=bins[Math.floor(h/20)%18];o[0]+=w;o[1]+=w*(h%20)}
+ let n=0;bins.forEach((o,q)=>{if(o[0]>bins[n][0])n=q});return bins[n][0]<12?'#fff':`hsl(${Math.round(n*20+bins[n][1]/bins[n][0])},58%,72%)`}catch{return '#fff'}}
+function isleCover(k){const im=isle.querySelector('img'),u=np.art?T.cover():'';im.hidden=true;isle.style.setProperty('--bar','#fff');if(!u)return;
+ const load=cors=>{const t=new Image();if(cors)t.crossOrigin='anonymous';t.onload=()=>{if(isleArt!==k)return;im.src=u;im.hidden=false;if(cors)isle.style.setProperty('--bar',tone(t))};t.onerror=()=>cors&&load(false);t.src=u};load(true)}
+function drawIsle(){if(!np){isleSong=isleArt='';shrink();nav.classList.remove('song');return}
+ const s=np.title+'|'+np.artist,a=s+'|'+np.art;nav.classList.toggle('still',!!npGone);if(a!==isleArt){isleArt=a;isleCover(a)}
+ if(s!==isleSong){isleSong=s;isle.querySelector('b').textContent=np.title;isle.querySelector('small').textContent=np.artist;
+  nav.classList.add('song');if(!inAmb&&!dayOn&&!goBy&&!nav.contains(document.activeElement)){nav.classList.add('big');clearTimeout(isleTimer);isleTimer=setTimeout(shrink,4200)}}}
+function listen(){if(document.hidden||locked()||!T?.playing||root.classList.contains('tvclock'))return;const x=heard();
+ if(x.title){np=x;npGone=0}else if(np){if(!npGone)npGone=Date.now();if(Date.now()-npGone>6000)np=null}drawIsle()}
+setInterval(listen,2000);
 // Calendar heads-up: once per event, a quarter of an hour before, over whatever is on.
 let told=(()=>{try{return JSON.parse(localStorage.getItem('home-tv-heads')||'[]')}catch{return []}})();
 function headsUp(){if(!cfg.heads||!T?.headsUp||locked())return;const n=new Date();for(const e of eventsOn(dayKey())){if(!e.time)continue;const d=new Date(n);d.setHours(+e.time.slice(0,2),+e.time.slice(3,5),0,0);const m=Math.ceil((d-n)/6e4),k=[e.id,e.date,e.time].join('|');if(m<1||m>15||told.includes(k))continue;
@@ -348,7 +353,7 @@ let briefing=false;
 async function morning(){if(briefing||!briefDue())return;briefing=true;try{await Promise.race([Promise.allSettled([runSync(),display.city&&(!weather?.at||Date.now()-weather.at>18e5)?fetchWeather(true):0]),new Promise(r=>setTimeout(r,5000))]);await new Promise(r=>setTimeout(r,1800));if(!document.hidden&&briefDue())startDay()}finally{briefing=false}}
 // ---------- remote entry points ----------
 let lastK='',lastT=0;
-window.tvKey=function(k){const t=now();if(k===lastK&&t-lastT<70)return;lastK=k;lastT=t;idleAt=Date.now();lastActivity=idleAt;
+window.tvKey=function(k){shrink();const t=now();if(k===lastK&&t-lastT<70)return;lastK=k;lastT=t;idleAt=Date.now();lastActivity=idleAt;
  if(goBy)return stopGo();
  if(dayOn)return stopDay();
  if(inAmb){stopAmb();morning();return}
@@ -373,7 +378,7 @@ window.tvBack=function(){idleAt=Date.now();lastActivity=idleAt;
 window.tvHomeKey=function(){idleAt=Date.now();upFlow=false;stopGo();if(dayOn)stopDay();if(inAmb)stopAmb();if(!locked()){go('Home');enter()}};
 window.tvRefresh=repaint;
 window.tvAppsChanged=()=>{loadApps();repaint()};
-document.addEventListener('visibilitychange',()=>{idleAt=Date.now();if(document.hidden){upFlow=false;stopDay();stopGo()}else{if(inAmb)stopAmb();repaint();morning();listen()}});
+document.addEventListener('visibilitychange',()=>{idleAt=Date.now();if(document.hidden){upFlow=false;stopDay();stopGo()}else{if(inAmb)stopAmb();repaint();morning();setTimeout(listen,500)}});
 // ---------- start ----------
 if(!localStorage.getItem('home-tv-city')){localStorage.setItem('home-tv-city','1');manualCity107({label:'Surprise, Arizona',lat:33.63,lon:-112.37});fetchWeather(true)}
 // The passcode is asked once to connect the TV. After that it only returns if you sign out or the sign-in is revoked.
