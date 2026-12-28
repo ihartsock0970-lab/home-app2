@@ -12,13 +12,15 @@ const tv=el(`<div id="tv"><nav id="tvNav">${PAGES.map(([k,n])=>`<button class="f
 <section class="pg" id="pgCalendar"><div class="days" id="sDays"></div><div class="card agenda" id="sAgenda"></div></section>
 <section class="pg" id="pgWeather"></section>
 <section class="pg" id="pgSettings"><div class="menu" id="sMenu"></div><div class="card pane" id="sPane"></div></section></div>`);
-const amb=el('<div id="tvAmb"><div class="shot2"></div><div class="shot2"></div><div class="veil"></div><div class="info"><div class="t"></div><div class="d"></div><div class="n"></div></div></div>');
+const song2=el(`<div id="tvSong2"><span class="ic">${icon('volume')}<img alt="" hidden><svg class="rg" viewBox="0 0 44 44"><circle cx="22" cy="22" r="20.6"/><circle class="v" pathLength="100" cx="22" cy="22" r="20.6"/></svg></span><span class="tx"><b></b><small></small></span><canvas width="102" height="84"></canvas></div>`);
+const amb=el('<div id="tvAmb"><div class="shot2"></div><div class="shot2"></div><video muted playsinline preload="auto"></video><canvas class="fz" width="1280" height="720"></canvas><div class="veil"></div><div class="info"><div class="t"></div><div class="d"></div><div class="n"></div></div></div>');
+amb.append(song2);
 document.body.append(tv,amb);
 const $=s=>tv.querySelector(s),pgEl=p=>$('#pg'+p),nav=$('#tvNav');
 let page='Home',pane='wake',selDay=dayKey(),idleAt=Date.now(),inAmb=false,held=new Map(),dragLevel=null,confirmOut=false,cities=null,lastQuery='';
 const locked=()=>root.classList.contains('pin-locked105');
 // Writes a block only when it really changed, and keeps the selection where it was.
-const cfg=Object.assign({dark:55,mins:60,lights:true,sleepAt:'',wake:false,wakeAt:'07:00',days:'all',rise:20,alarm:true,snooze:40,beat:1,match:true,heads:true,bars:true,dims:{},leave:'cal',travel:20,leaveAt:'07:45',music:true,playlist:'',playlistName:'',keys:{}},(()=>{try{return JSON.parse(T?.setup?.()||'{}')}catch{return {}}})());
+const cfg=Object.assign({dark:55,mins:60,lights:true,sleepAt:'',wake:false,wakeAt:'07:00',days:'all',rise:20,alarm:true,snooze:40,beat:1,match:true,heads:true,bars:true,film:true,dims:{},leave:'cal',travel:20,leaveAt:'07:45',music:true,playlist:'',playlistName:'',keys:{}},(()=>{try{return JSON.parse(T?.setup?.()||'{}')}catch{return {}}})());
 if(cfg.dark!==55&&cfg.dims.off===undefined)cfg.dims.off={35:40,75:75,88:75}[cfg.dark]??60;
 const saveCfg=()=>{if(cfg.dims.off>=0)cfg.dark=cfg.dims.off;const keys={};for(const [k,{name,tap,hold}] of Object.entries(cfg.keys))if(tap||hold)keys[k]={name,tap,hold};T?.saveSetup?.(JSON.stringify({...cfg,keys}));repaint()};
 const helper=()=>T?.helper?.()||'off';
@@ -72,7 +74,7 @@ const stepRow=(k,name)=>`<button class="f op row" data-k="${k}" data-step="${k}"
 function step(dir){const k=document.activeElement.dataset.step,n=dir==='right'?5:-5;cfg[k]=k==='travel'?Math.max(0,Math.min(120,cfg.travel+n)):hhmm(mins(cfg[k])+n);document.activeElement.querySelector('em').textContent=stepText(k);clearTimeout(stepT);stepT=setTimeout(saveCfg,500)}
 const rows={
  wake(){cfg.wake=!cfg.wake;saveCfg()},days(){cfg.days=cycle(DAYS.map(x=>x[0]),cfg.days);saveCfg()},rise(){cfg.rise=cfg.rise?0:20;saveCfg()},idle(){localStorage.setItem('home-tv-idle',cycle(IDLES.map(x=>x[0]),idleMin()));repaint()},alarm(){cfg.alarm=!cfg.alarm;saveCfg()},leave(){cfg.leave=cycle(LEAVE.map(x=>x[0]),cfg.leave);saveCfg()},music(){cfg.music=!cfg.music;saveCfg()},wbrief(){localStorage.setItem('home-tv-brief',briefOn()?'0':'1');repaint()},
- bars(){cfg.bars=!cfg.bars;saveCfg()},heads(){cfg.heads=!cfg.heads;saveCfg()},match(){cfg.match=!cfg.match;saveCfg();applyDim()},dims(){showDim(true)},mins(){cfg.mins=cycle(MINS.map(x=>x[0]),cfg.mins);saveCfg()},sleepAt(){cfg.sleepAt=cycle(NIGHT,cfg.sleepAt);saveCfg()},
+ bars(){cfg.bars=!cfg.bars;saveCfg()},film(){cfg.film=!cfg.film;saveCfg();askFilms()},heads(){cfg.heads=!cfg.heads;saveCfg()},match(){cfg.match=!cfg.match;saveCfg();applyDim()},dims(){showDim(true)},mins(){cfg.mins=cycle(MINS.map(x=>x[0]),cfg.mins);saveCfg()},sleepAt(){cfg.sleepAt=cycle(NIGHT,cfg.sleepAt);saveCfg()},
  rtap(){showRem({v:'pick',id:rem.id,how:'tap'})},rhold(){showRem({v:'pick',id:rem.id,how:'hold'})}};
 // Music lights: the app listens to the TV and drives the bulbs itself, so this only starts, stops and describes it.
 const MUSE=['Gentle','Normal','Strong'];
@@ -189,7 +191,7 @@ Settings(){
  city:()=>`<h1>Weather city</h1><p>${display.city?'Now showing '+esc(display.city.label):'Not set yet'}. Press OK on the box to type.</p><form class="pbody opts" id="cityTv"><input class="f" data-k="cin" data-cityin name="q" enterkeyhint="search" autocomplete="off" placeholder="Search for a city" value="${esc(lastQuery)}">${cities===null?'':cities==='busy'?'<p class="none">Searching…</p>':cities.length?cities.map((c,i)=>`<button type="button" class="f op" data-k="c${i}" data-citytv="${i}">${esc(c.label)}</button>`).join(''):'<p class="none">No matches. Check the spelling and your Wi-Fi.</p>'}</form>`,
 
  wake:()=>`<h1>Wake up</h1><p>Turns on the TV with your lights and an alarm. Keep your phone alarm on too, in case the power fails.</p>${helper()==='off'?macStep('The alarm'):''}<div class="pbody opts wide">${row('wake','Wake me up',cfg.wake?'On':'Off')}${cfg.wake?`${stepRow('wakeAt','Time')}${row('days','Days',label(DAYS,cfg.days))}${row('rise','Sunrise lights',cfg.rise?'On':'Off')}${helper()==='off'?'':row('alarm','Alarm sound',cfg.alarm?'On':'Off')+'<button class="f op" data-k="wtry" data-trywake>Test it: off now, back on in 1 minute</button>'}`:''}</div>`,
- sleep:()=>{if(dimList)return dimView();const h=helper();return `<h1>Screen</h1><p>Sleep mode dims what you're watching, then turns the TV off.</p>${h==='off'?macStep('Sleep mode'):''}<div class="pbody opts wide">${h==='off'?'':`<button class="f op" data-k="sgo" data-sleepgo>${h==='sleeping'?'Stop Sleep mode':'Start Sleep mode'}</button>${row('mins','Turn the TV off after',label(MINS,cfg.mins))}${row('sleepAt','Start Sleep mode at',cfg.sleepAt?t12(cfg.sleepAt):'Never')}${row('match','Dim the TV with the lights',cfg.match?'On':'Off')}${cfg.match?row('dims','Brightness for each preset','›'):''}`}${row('idle','Screen saver',label(IDLES,idle))}${h==='off'?'':row('heads','Calendar reminders',cfg.heads?'On':'Off')}</div>`},
+ sleep:()=>{if(dimList)return dimView();const h=helper();return `<h1>Screen</h1><p>Sleep mode dims what you're watching, then turns the TV off.</p>${h==='off'?macStep('Sleep mode'):''}<div class="pbody opts wide">${h==='off'?'':`<button class="f op" data-k="sgo" data-sleepgo>${h==='sleeping'?'Stop Sleep mode':'Start Sleep mode'}</button>${row('mins','Turn the TV off after',label(MINS,cfg.mins))}${row('sleepAt','Start Sleep mode at',cfg.sleepAt?t12(cfg.sleepAt):'Never')}${row('match','Dim the TV with the lights',cfg.match?'On':'Off')}${cfg.match?row('dims','Brightness for each preset','›'):''}`}${row('idle','Screen saver',label(IDLES,idle))}${idleMin()?row('film','Screen saver shows',filmLine()):''}${h==='off'?'':row('heads','Calendar reminders',cfg.heads?'On':'Off')}</div>`},
  remote:remoteView,
  brief:()=>`<h1>Morning</h1><p>What happens once you're up.</p><div class="pbody opts wide">${row('wbrief','Read my briefing',briefOn()?'On':'Off')}${briefOn()?openRow('voice','Voice'):''}${row('leave','Leave-by countdown',label(LEAVE,cfg.leave))}${cfg.leave==='cal'?stepRow('travel','Travel time'):cfg.leave==='time'?stepRow('leaveAt','Leave by'):''}${row('music','Then play Spotify',cfg.music?'On':'Off')}${cfg.music?`<form id="listTv" class="lf"><input class="f" data-k="lin" data-listin enterkeyhint="done" autocomplete="off" spellcheck="false" placeholder="Playlist: paste a Spotify link" value="${esc(cfg.playlist?cfg.playlistName||'Playlist set':'')}"></form>`:''}</div>`,
  voice:()=>`<h1>Voice</h1><p>Press OK on a voice to hear it. The last one you pick is used for your briefing.</p><div class="pbody opts two">${voices===null?'<p class="none">Loading voices…</p>':voices.length?voices.slice(0,14).map((v,i)=>`<button class="f op ${v===voiceNow?'on':''}" data-k="v${i}" data-voice="${esc(v)}">Voice ${i+1}</button>`).join(''):'<p class="none">No voices found on this TV</p>'}</div>`,
@@ -272,19 +274,39 @@ function slide(dir){dragLevel=Math.max(0,Math.min(100,(dragLevel??groupLevel104(
 async function search(v){lastQuery=v;cities='busy';T?.hideKeyboard?.();draw.Settings();try{const j=await requestJSON('https://geocoding-api.open-meteo.com/v1/search?'+new URLSearchParams({name:v,count:6,language:'en',format:'json'}));cities=(j.results||[]).map(r=>({label:[r.name,r.admin1].filter(Boolean).join(', '),lat:r.latitude,lon:r.longitude}))}catch{cities=[]}if(page==='Settings'&&pane==='city'){draw.Settings();if(cities.length)focus($('[data-citytv]'))}}
 tv.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='listTv'){T?.hideKeyboard?.();ok();return}const v=e.target.elements.q?.value.trim();if(v)search(v)});
 // ---------- idle clock ----------
-// Screen saver: photographs that suit the time of day and drift slowly, with the clock in a corner.
-const SHOTS={morning:['Yosemite','Misty','Alpine','Redwoods','Coast'],day:['Coast','Pacific','Alpine','White Sands','Yosemite','Redwoods'],evening:['Sky','White Sands','Pacific','Coast','Yosemite'],night:['Stars','Misty','Pacific','Sky']};
+// Screen saver: slow aerial videos that suit the time of day, saved on the TV by the app. Photographs fill in until they're ready.
+const FILMS={morning:[27028,2408,36615,41401,1078],day:[5008,36615,41401,1954,1078,2408],evening:[5002,4999,41375,41542],night:[4148,4033,4038,29351,45033,46203,42343]};
+const FILM_IDS=JSON.stringify([...new Set(Object.values(FILMS).flat())].map(String));
+const SHOTS={morning:['Yosemite','Misty','Alpine','Redwoods','Coast'],day:['Coast','Pacific','Alpine','White Sands','Yosemite','Redwoods'],evening:['White Sands','Pacific','Coast','Yosemite'],night:['Stars','Misty','Pacific']};
 const part=()=>{const h=new Date().getHours();return h<5||h>=20?'night':h<10?'morning':h<17?'day':'evening'};
-const shotURL=n=>n==='Sky'?'sky.jpg':photoURL(n);
-let shotI=0,shotSide=0,shotAt=0,corner=0;
-function nextShot(tries=0){const l=SHOTS[part()].filter(n=>shotURL(n));if(!l.length||tries>l.length)return;const u=shotURL(l[shotI++%l.length]),im=new Image();
- im.onerror=()=>nextShot(tries+1);im.onload=async()=>{try{await im.decode()}catch{}if(!inAmb)return;const p=amb.querySelectorAll('.shot2'),a=p[shotSide^=1],b=p[shotSide^1];a.style.backgroundImage=`url("${u}")`;a.style.animation='none';void a.offsetWidth;a.style.animation='';a.classList.toggle('back',shotI%2===0);a.classList.add('on');b.classList.remove('on');
-  const n=amb.querySelector('.info');n.classList.add('off');setTimeout(()=>{n.dataset.at=corner++%3;n.classList.remove('off')},900)};im.src=u;shotAt=Date.now()}
+const vid=amb.querySelector('video'),fz=amb.querySelector('.fz'),fx=fz.getContext('2d');
+let shotI=0,shotSide=0,shotAt=0,corner=0,filmId=0,filmRuns=0,filmTry=0,filmTimer=0,filmBad=new Set(),films={};
+const askFilms=()=>{try{films=cfg.film&&T?.clips?JSON.parse(T.clips(FILM_IDS)):{}}catch{films={}}return films};
+const filmList=()=>{const ok=new Set(films.ready||[]);return FILMS[part()].filter(n=>ok.has(String(n))&&!filmBad.has(n))};
+const filmLine=()=>!cfg.film?'Photos':!T?.clips?'Videos, needs the update':(askFilms().ready||[]).length>=films.want?'Videos':films.problem==='space'?'Photos, TV storage is full':`Videos, ${(films.ready||[]).length} of ${films.want} saved`;
+const moveClock=()=>{const n=amb.querySelector('.info');n.classList.add('off');setTimeout(()=>{n.dataset.at=corner++%3;n.classList.remove('off')},900);const g=6;song2.style.marginTop=[0,g,2][corner%3]+'px';song2.style.marginLeft=[0,-g,g][corner%3]+'px'};
+/** The last frame is held over the video while the next one opens, then dissolves. Only one video ever plays at a time. */
+function playFilm(id,again){const run=++filmTry;if(!again){filmId=id;filmRuns=0;shotAt=Date.now()}
+ let held=false;if(amb.classList.contains('film')&&vid.readyState>1)try{fx.drawImage(vid,0,0,1280,720);held=true}catch{}
+ if(held){fz.style.transition='none';fz.style.opacity=1;void fz.offsetWidth}
+ clearTimeout(filmTimer);filmTimer=setTimeout(()=>{if(run===filmTry)filmFail(id)},9000);
+ const go=()=>{if(run!==filmTry||!inAmb)return;clearTimeout(filmTimer);if(!amb.classList.contains('film')){amb.classList.add('film');moveClock()}else if(!again)moveClock();requestAnimationFrame(()=>{fz.style.transition='opacity 1.8s ease';fz.style.opacity=0})};
+ vid.onplaying=go;vid.onerror=()=>{if(run===filmTry)filmFail(id)};
+ if(again)vid.currentTime=0;else vid.src=`https://appassets.androidplatform.net/clips/${id}.mp4`;const p=vid.play();if(p)p.catch(()=>{})}
+function filmFail(id){filmBad.add(id);if(inAmb){const l=filmList();if(l.length&&filmBad.size<5)playFilm(l[shotI++%l.length]);else{endFilm();nextShot()}}}
+function endFilm(){filmTry++;clearTimeout(filmTimer);vid.onplaying=vid.onerror=null;vid.pause();if(vid.getAttribute('src')){vid.removeAttribute('src');vid.load()}fz.style.transition='none';fz.style.opacity=0;amb.classList.remove('film')}
+// A clip plays for at least forty seconds, dissolving into itself, before the next place.
+vid.addEventListener('timeupdate',()=>{if(!inAmb||vid.paused||!vid.duration||vid.duration-vid.currentTime>.35||Date.now()-(vid._t||0)<1500)return;vid._t=Date.now();filmRuns++;
+ if(filmRuns*vid.duration<40&&filmRuns<6)return playFilm(filmId,true);nextShot()});
+vid.addEventListener('ended',()=>{if(inAmb&&Date.now()-(vid._t||0)>1500){vid._t=Date.now();nextShot()}});
+function nextShot(tries=0){if(!tries){askFilms();const f=filmList();if(f.length){let id=f[shotI++%f.length];if(id===filmId&&f.length>1)id=f[shotI++%f.length];return playFilm(id,id===filmId&&amb.classList.contains('film'))}if(amb.classList.contains('film'))endFilm()}
+ const l=SHOTS[part()].filter(n=>photoURL(n));if(!l.length||tries>l.length)return;const u=photoURL(l[shotI++%l.length]),im=new Image();
+ im.onerror=()=>nextShot(tries+1);im.onload=async()=>{try{await im.decode()}catch{}if(!inAmb||amb.classList.contains('film'))return;const p=amb.querySelectorAll('.shot2'),a=p[shotSide^=1],b=p[shotSide^1];a.style.backgroundImage=`url("${u}")`;a.style.animation='none';void a.offsetWidth;a.style.animation='';a.classList.toggle('back',shotI%2===0);a.classList.add('on');b.classList.remove('on');moveClock()};im.src=u;shotAt=Date.now()}
 function drawAmb(){const w=wxNow(),n=upcoming(1)[0],t=new Date(),soon=n&&n.when==='Today'&&n.time&&(+n.time.slice(0,2)*60+ +n.time.slice(3)-t.getHours()*60-t.getMinutes())<=120;
  amb.querySelector('.t').textContent=clockText();amb.querySelector('.d').textContent=[dateText(),w?.current?Math.round(w.current.temperature_2m)+'°':''].filter(Boolean).join('   ');amb.querySelector('.n').textContent=soon?n.title+', '+t12(n.time):'';amb.dataset.part=part()}
-setInterval(()=>{if(inAmb&&!document.hidden&&Date.now()-shotAt>180000)nextShot()},5000);
-function startAmb(){if(inAmb||goBy||locked())return;inAmb=true;closeCtl();listen();T?.resting?.();drawAmb();root.classList.add('tvamb');nextShot()}
-function stopAmb(){inAmb=false;root.classList.remove('tvamb');repaint()}
+setInterval(()=>{if(!inAmb||document.hidden)return;if(amb.classList.contains('film')?vid.paused&&Date.now()-shotAt>15000:Date.now()-shotAt>(askFilms().ready?.length&&filmList().length?20000:180000))nextShot()},5000);
+function startAmb(){if(inAmb||goBy||locked())return;inAmb=true;filmBad.clear();closeCtl();listen();T?.resting?.();drawAmb();root.classList.add('tvamb');nextShot()}
+function stopAmb(){inAmb=false;endFilm();filmId=0;root.classList.remove('tvamb');repaint()}
 // The menu pill doubles as a notch. It opens for a new song, a light change, an event, Sleep mode or time to leave, then settles around the menu.
 const svg=x=>`<span class="icon"><svg viewBox="0 0 24 24">${x}</svg></span>`,CLOCK='<circle cx="12" cy="12" r="8.2"/><path d="M12 7.4V12l3.1 1.9"/>';
 const isle=el(`<div id="tvIsle"><span class="ig"></span><span class="ic">${icon('volume')}<img alt=""><svg class="rg" viewBox="0 0 44 44"><circle cx="22" cy="22" r="20.6"/><circle class="v" pathLength="100" cx="22" cy="22" r="20.6"/></svg></span><span class="in"></span><span class="it"><b></b><small></small></span><span class="ib"><canvas width="102" height="84"></canvas></span><span class="ir"></span><span class="im"><button data-m="prev" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M19 6v12l-9-6zM6 6h2.6v12H6z"/></svg></button><button data-m="toggle" aria-label="Play or pause"><svg viewBox="0 0 24 24"><path class="pa" d="M7 5h3.6v14H7zM13.4 5H17v14h-3.6z"/><path class="pl" d="M8 5v14l11-7z"/></svg></button><button data-m="next" aria-label="Skip"><svg viewBox="0 0 24 24"><path d="M5 6v12l9-6zM15.4 6H18v12h-2.6z"/></svg></button></span></div>`);nav.append(isle);
@@ -320,24 +342,31 @@ function tone(im){try{const c=document.createElement('canvas');c.width=c.height=
  for(let i=0;i<d.length;i+=4){const r=d[i]/255,g=d[i+1]/255,b=d[i+2]/255,hi=Math.max(r,g,b),k=hi-Math.min(r,g,b);if(k<.08)continue;const h=(hi===r?((g-b)/k+6)%6:hi===g?(b-r)/k+2:(r-g)/k+4)*60,w=k*(h>8&&h<52?.4:1),o=bins[Math.floor(h/20)%18];o[0]+=w;o[1]+=w*(h%20)}
  let n=0;bins.forEach((o,q)=>{if(o[0]>bins[n][0])n=q});return bins[n][0]<12?'#fff':`hsl(${Math.round(n*20+bins[n][1]/bins[n][0])},58%,72%)`}catch{return '#fff'}}
 function isleCover(k){const im=isle.querySelector('img'),u=np.art?T.cover():'';if(!u){im.hidden=true;barTint('#fff');return}
- const load=cors=>{const t=new Image();if(cors)t.crossOrigin='anonymous';t.onload=()=>{if(isleArt!==k)return;im.src=u;im.hidden=false;barTint(cors?tone(t):'#fff')};t.onerror=()=>{if(cors)load(false);else if(isleArt===k)im.hidden=true};t.src=u};load(true)}
+ const load=cors=>{const t=new Image();if(cors)t.crossOrigin='anonymous';t.onload=()=>{if(isleArt!==k)return;im.src=u;im.hidden=false;barTint(cors?tone(t):'#fff');drawSong2()};t.onerror=()=>{if(cors)load(false);else if(isleArt===k)im.hidden=true};t.src=u};load(true)}
+// The same notch over the screen saver: it opens for a new song, then settles to the cover, the title and the bars.
+let songNow='',songTimer=0;
+function drawSong2(){const on=inAmb&&np&&(!npGone||Date.now()-npGone<15000);song2.classList.toggle('on',!!on);song2.classList.toggle('still',!!npGone);if(!on){songNow='';return}
+ const s=np.title+'|'+np.artist,im=song2.querySelector('img'),from=iq('img');u=from.hidden?'':from.getAttribute('src')||'';if((im.getAttribute('src')||'')!==u){if(u)im.src=u;else im.removeAttribute('src')}im.hidden=!u;
+ const v=song2.querySelector('.v');song2.classList.toggle('ringed',np.dur>0);v.style.strokeDashoffset=np.dur>0?100-Math.max(0,Math.min(1,np.pos/np.dur))*100:100;song2.style.setProperty('--bar',barColor);
+ if(s!==songNow){songNow=s;song2.querySelector('b').textContent=np.title;song2.querySelector('small').textContent=np.artist;const m=song2.querySelector('canvas').getContext('2d'),w=(f,t)=>{m.font=f+' HomeSans,Inter,sans-serif';return Math.ceil(m.measureText(t).width)};song2.classList.add('big');
+  const wide=Math.min(460,Math.max(w('600 19px',np.title),w('500 15px',np.artist))+136),slim=Math.min(360,w('600 16.5px',np.title)+126);song2.style.width=wide+'px';clearTimeout(songTimer);songTimer=setTimeout(()=>{song2.classList.remove('big');song2.style.width=slim+'px'},5200)}}
 function drawIsle(){if(!np){isleSong=isleArt='';if(open?.kind==='ctl')closeCtl(true);else if(open?.kind==='song')shut();return}
  const s=np.title+'|'+np.artist,a=s+'|'+np.art+'|'+(np.aid||''),ring=iq('.rg'),p=np.dur>0?Math.max(0,Math.min(1,np.pos/np.dur)):0;if(a!==isleArt){isleArt=a;isleCover(a)}
  ring.style.display=np.dur>0?'':'none';isle.classList.toggle('ringed',np.dur>0);const v=iq('.v');v.style.transition=p<lastPos||s!==isleSong?'none':'';v.style.strokeDashoffset=100-p*100;lastPos=p;
  if(s!==isleSong){const first=!isleSong;isleSong=s;if(open?.kind==='ctl'){iq('b').textContent=np.title;iq('small').textContent=np.artist}else if(!npGone||first)openIsle('song',np.title,np.artist,4200)}}
 function listen(){const on=showing();if(told2!==on){told2=on;T?.notch?.(on)}if(document.hidden||locked()||root.classList.contains('tvclock'))return;
  if(T?.playing&&Date.now()>=holdOn){const x=heard();if(x.title&&!x.paused){np=x;npGone=0}else if(np){if(x.title)np=x;if(!npGone)npGone=Date.now();if(open?.kind!=='ctl'&&Date.now()-npGone>(x.paused?600000:6000))np=null}drawIsle()}
- const t=T?.leaving?.()||0;if(t!==leaveT){leaveT=t;leaveSaid=99;const l=leaveInfo();leaveWhy=t&&l&&Math.abs(l.t-t)<6e4?l.why:''}const m=leaveMin();if(m!==null){const mark=m>10?60:m>5?10:m>0?5:0;if(mark<leaveSaid&&showing()){const w=leaveWhy;if(tvNote('leave',m?`Leave in ${m<60?m+' min':Math.floor(m/60)+' hr '+m%60+' min'}`:'Time to go',w?'For '+w:'','','',20))leaveSaid=mark}}pose()}
+ const t=T?.leaving?.()||0;if(t!==leaveT){leaveT=t;leaveSaid=99;const l=leaveInfo();leaveWhy=t&&l&&Math.abs(l.t-t)<6e4?l.why:''}const m=leaveMin();if(m!==null){const mark=m>10?60:m>5?10:m>0?5:0;if(mark<leaveSaid&&showing()){const w=leaveWhy;if(tvNote('leave',m?`Leave in ${m<60?m+' min':Math.floor(m/60)+' hr '+m%60+' min'}`:'Time to go',w?'For '+w:'','','',20))leaveSaid=mark}}pose();drawSong2()}
 setInterval(listen,2000);
 // The bars follow the real sound: six parts of the song, tallest in the middle, gliding on every frame with round ends.
 // If the TV can't hear the song they sway by themselves, and if it can't keep up they draw less often.
-{const cv=iq('.ib canvas'),x=cv.getContext('2d'),TALL=[.62,.84,1,1,.84,.62],cur=Array(6).fill(.1);let to=Array(6).fill(.1),last=0,asked=0,dead=0,deaf=0,pace=17,lite=false,frames=0;
- const seen=()=>nav.classList.contains('bars')&&showing(),next=()=>lite?setTimeout(()=>tick(performance.now()),66):requestAnimationFrame(tick);
- function draw6(){x.clearRect(0,0,102,84);x.fillStyle=barColor;for(let i=0;i<6;i++){const h=Math.max(10,cur[i]*84),l=i*18+1,t=(84-h)/2;x.beginPath();x.arc(l+5,t+5,5,Math.PI,0);x.arc(l+5,t+h-5,5,0,Math.PI);x.fill()}}
+{const here=iq('.ib canvas').getContext('2d'),there=song2.querySelector('canvas').getContext('2d');let x=here;const TALL=[.62,.84,1,1,.84,.62],cur=Array(6).fill(.1);let to=Array(6).fill(.1),last=0,asked=0,dead=0,deaf=0,pace=17,lite=false,frames=0;
+ const seen=()=>inAmb?!document.hidden&&song2.classList.contains('on'):nav.classList.contains('bars')&&showing(),next=()=>inAmb?setTimeout(()=>tick(performance.now()),lite?66:33):lite?setTimeout(()=>tick(performance.now()),66):requestAnimationFrame(tick);
+ function draw6(){x=inAmb?there:here;x.clearRect(0,0,102,84);x.fillStyle=barColor;for(let i=0;i<6;i++){const h=Math.max(10,cur[i]*84),l=i*18+1,t=(84-h)/2;x.beginPath();x.arc(l+5,t+5,5,Math.PI,0);x.arc(l+5,t+h-5,5,0,Math.PI);x.fill()}}
  function listen6(t){if(t-asked<32)return true;asked=t;const v=T.bands().split(',').map(Number),ok=v.length>5;dead=ok&&v.some(n=>n>0)?0:dead+1;if(!ok||dead>90){barsAre=!ok&&v.length>3?'Needs the update':"Can't hear the song";deaf=t+6000;dead=0;return false}
   if(!dead)barsAre='';to=v.map((n,i)=>Math.min(1,n/88)*TALL[i]);return true}
  function tick(t){if(!seen()){last=0;return setTimeout(wake,300)}const dt=last?Math.min(120,t-last):17;last=t;
-  if(!lite){pace+=(dt-pace)*.04;if(++frames>150&&pace>42)lite=true}
+  if(!lite&&!inAmb){pace+=(dt-pace)*.04;if(++frames>150&&pace>42)lite=true}
   const real=!npGone&&cfg.bars&&T?.bands&&t>=deaf&&listen6(t);isle.dataset.bar=npGone?'still':real?'real':'loop';
   if(npGone)to=Array(6).fill(.1);else if(!real)to=TALL.map((k,i)=>k*(.5+.3*Math.sin(t/1000*(3.1+i*.83)+i*1.9)+.2*Math.sin(t/1000*(6.7-i*.71)+i*2.6)));
   let moved=0;for(let i=0;i<6;i++){const d=(to[i]-cur[i])*(1-Math.exp(-dt/(to[i]>cur[i]?38:85)));cur[i]+=d;moved+=Math.abs(d)}
@@ -424,7 +453,7 @@ window.tvBack=function(){idleAt=Date.now();lastActivity=idleAt;
 window.tvHomeKey=function(){idleAt=Date.now();shut();upFlow=false;stopGo();if(dayOn)stopDay();if(inAmb)stopAmb();if(!locked()){go('Home');enter()}};
 window.tvRefresh=repaint;
 window.tvAppsChanged=()=>{loadApps();repaint()};
-document.addEventListener('visibilitychange',()=>{idleAt=Date.now();if(document.hidden){closeCtl();told2=false;upFlow=false;stopDay();stopGo()}else{if(inAmb)stopAmb();repaint();morning();setTimeout(listen,500)}});
+document.addEventListener('visibilitychange',()=>{idleAt=Date.now();if(document.hidden){if(inAmb)stopAmb();closeCtl();told2=false;upFlow=false;stopDay();stopGo()}else{if(inAmb)stopAmb();repaint();morning();setTimeout(listen,500)}});
 // ---------- start ----------
 if(!localStorage.getItem('home-tv-city')){localStorage.setItem('home-tv-city','1');manualCity107({label:'Surprise, Arizona',lat:33.63,lon:-112.37});fetchWeather(true)}
 // The passcode is asked once to connect the TV. After that it only returns if you sign out or the sign-in is revoked.
