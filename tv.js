@@ -12,7 +12,7 @@ const tv=el(`<div id="tv"><nav id="tvNav">${PAGES.map(([k,n])=>`<button class="f
 <section class="pg" id="pgCalendar"><div class="days" id="sDays"></div><div class="card agenda" id="sAgenda"></div></section>
 <section class="pg" id="pgWeather"></section>
 <section class="pg" id="pgSettings"><div class="menu" id="sMenu"></div><div class="card pane" id="sPane"></div></section></div>`);
-const amb=el('<div id="tvAmb"><div class="shot2"></div><div class="shot2"></div><div class="veil"></div><div class="info"><div class="t"></div><div class="d"></div><div class="n"></div></div><div class="np"><div class="npa"></div><div class="npt"><h1></h1><p></p></div><div class="npc"></div></div></div>');
+const amb=el('<div id="tvAmb"><div class="shot2"></div><div class="shot2"></div><div class="veil"></div><div class="info"><div class="t"></div><div class="d"></div><div class="n"></div></div></div>');
 document.body.append(tv,amb);
 const $=s=>tv.querySelector(s),pgEl=p=>$('#pg'+p),nav=$('#tvNav');
 let page='Home',pane='wake',selDay=dayKey(),idleAt=Date.now(),inAmb=false,held=new Map(),dragLevel=null,confirmOut=false,cities=null,lastQuery='';
@@ -272,26 +272,18 @@ function slide(dir){dragLevel=Math.max(0,Math.min(100,(dragLevel??groupLevel104(
 async function search(v){lastQuery=v;cities='busy';T?.hideKeyboard?.();draw.Settings();try{const j=await requestJSON('https://geocoding-api.open-meteo.com/v1/search?'+new URLSearchParams({name:v,count:6,language:'en',format:'json'}));cities=(j.results||[]).map(r=>({label:[r.name,r.admin1].filter(Boolean).join(', '),lat:r.latitude,lon:r.longitude}))}catch{cities=[]}if(page==='Settings'&&pane==='city'){draw.Settings();if(cities.length)focus($('[data-citytv]'))}}
 tv.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='listTv'){T?.hideKeyboard?.();ok();return}const v=e.target.elements.q?.value.trim();if(v)search(v)});
 // ---------- idle clock ----------
-// Screen saver: photographs that suit the time of day and drift slowly, with the clock in a corner. While music plays it becomes Now Playing.
+// Screen saver: photographs that suit the time of day and drift slowly, with the clock in a corner.
 const SHOTS={morning:['Yosemite','Misty','Alpine','Redwoods','Coast'],day:['Coast','Pacific','Alpine','White Sands','Yosemite','Redwoods'],evening:['Sky','White Sands','Pacific','Coast','Yosemite'],night:['Stars','Misty','Pacific','Sky']};
 const part=()=>{const h=new Date().getHours();return h<5||h>=20?'night':h<10?'morning':h<17?'day':'evening'};
 const shotURL=n=>n==='Sky'?'sky.jpg':photoURL(n);
-let shotI=0,shotSide=0,shotAt=0,corner=0,np=null,npKey='',npGone=0;
+let shotI=0,shotSide=0,shotAt=0,corner=0,np=null,npGone=0;
 function nextShot(tries=0){const l=SHOTS[part()].filter(n=>shotURL(n));if(!l.length||tries>l.length)return;const u=shotURL(l[shotI++%l.length]),im=new Image();
  im.onerror=()=>nextShot(tries+1);im.onload=async()=>{try{await im.decode()}catch{}if(!inAmb)return;const p=amb.querySelectorAll('.shot2'),a=p[shotSide^=1],b=p[shotSide^1];a.style.backgroundImage=`url("${u}")`;a.style.animation='none';void a.offsetWidth;a.style.animation='';a.classList.toggle('back',shotI%2===0);a.classList.add('on');b.classList.remove('on');
   const n=amb.querySelector('.info');n.classList.add('off');setTimeout(()=>{n.dataset.at=corner++%3;n.classList.remove('off')},900)};im.src=u;shotAt=Date.now()}
 function drawAmb(){const w=wxNow(),n=upcoming(1)[0],t=new Date(),soon=n&&n.when==='Today'&&n.time&&(+n.time.slice(0,2)*60+ +n.time.slice(3)-t.getHours()*60-t.getMinutes())<=120;
- amb.querySelector('.t').textContent=amb.querySelector('.npc').textContent=clockText();amb.querySelector('.d').textContent=[dateText(),w?.current?Math.round(w.current.temperature_2m)+'°':''].filter(Boolean).join('   ');amb.querySelector('.n').textContent=soon?n.title+', '+t12(n.time):'';amb.dataset.part=part()}
+ amb.querySelector('.t').textContent=clockText();amb.querySelector('.d').textContent=[dateText(),w?.current?Math.round(w.current.temperature_2m)+'°':''].filter(Boolean).join('   ');amb.querySelector('.n').textContent=soon?n.title+', '+t12(n.time):'';amb.dataset.part=part()}
 const heard=()=>{try{return JSON.parse(T?.playing?.()||'{}')}catch{return {}}};
-// Now Playing: the cover fills the right side and fades into one dark color taken from it.
-function shade(im){try{const c=document.createElement('canvas');c.width=c.height=40;const x=c.getContext('2d');x.drawImage(im,0,0,40,40);const d=x.getImageData(0,0,40,40).data,bins=Array.from({length:18},()=>[0,0,0]);let all=0;
- for(let i=0;i<d.length;i+=4){const r=d[i]/255,g=d[i+1]/255,b=d[i+2]/255,hi=Math.max(r,g,b),lo=Math.min(r,g,b),k=hi-lo;if(k<.06||hi<.08)continue;const h=(hi===r?((g-b)/k+6)%6:hi===g?(b-r)/k+2:(r-g)/k+4)*60,near=(i/4%40)<14?1.6:1,warm=h>8&&h<52?(k/hi>.75?.6:.22):1,w=k*near*warm,o=bins[Math.floor(h/20)%18];o[0]+=w;o[1]+=w*(h%20);o[2]+=w*k/hi;all+=w}
- if(all<14)return '#141518';let n=0;bins.forEach((o,q)=>{if(o[0]>bins[n][0])n=q});const o=bins[n],sat=Math.min(.5,Math.max(.26,o[2]/o[0]*.85));return `hsl(${Math.round(n*20+o[1]/o[0])},${Math.round(sat*100)}%,13%)`}catch{return '#141518'}}
-function drawNow(){if(!np)return;const k=np.title+'|'+np.artist+'|'+np.art;if(k===npKey)return;npKey=k;const q=x=>amb.querySelector(x),box=q('.npa'),u=coverOf(np),t=q('.npt');
- const words=()=>{q('.np h1').textContent=np.title;q('.np h1').className=np.title.length>44?'xs':np.title.length>22?'sm':'';q('.np p').textContent=np.artist;t.animate([{opacity:0,transform:'translate3d(0,12px,0)'},{opacity:1,transform:'none'}],{duration:600,easing:'ease-out'})};
- const show=im=>{if(npKey!==k||!np)return;[...box.children].forEach(o=>{o.classList.remove('on');setTimeout(()=>o.remove(),1100)});q('.np').style.backgroundColor=im?shade(im):'#141518';if(im){box.append(im);void im.offsetWidth;im.classList.add('on')}words()};
- if(!u)return show();const load=cors=>{const im=new Image();if(cors)im.crossOrigin='anonymous';im.onload=()=>show(im);im.onerror=()=>cors?load(false):show();im.src=u};load(/^http/.test(u))}
-// What's playing, in the empty corner beside the menu, on every page.
+// What's playing, in the top left corner beside the menu, on every page.
 let coverKey='',coverURL='';
 const coverOf=x=>{const k=x.title+'|'+x.artist+'|'+x.art;if(k!==coverKey){coverKey=k;coverURL=x.art?T.cover():''}return coverURL};
 const mini=el('<div id="tvMini"><img alt=""><span><b></b><small></small></span></div>');tv.append(mini);
@@ -300,13 +292,12 @@ function drawSong(){const x=np&&!npGone?np:null;if(!x){mini.classList.remove('on
 let songState='';
 function songLine(){const x=T?.playing?heard():null;return !x?'Update the app first':x.denied?'Not allowed yet':x.title?x.title:x.unknown?"Can't see the song":'No music playing'}
 function listen(){if(document.hidden||locked()||!T?.playing)return;const x=heard();
- if(x.title){np=x;npGone=0;if(idleMin()&&!dayOn&&!goBy){if(!inAmb&&Date.now()-idleAt>30000)startAmb();if(inAmb){root.classList.add('tvnp');drawNow()}}}
- else if(np){if(!npGone)npGone=Date.now();if(Date.now()-npGone>8000){np=null;npKey='';root.classList.remove('tvnp');if(inAmb&&Date.now()-idleAt<idleMin()*60000)stopAmb();else if(inAmb)nextShot()}}
+ if(x.title){np=x;npGone=0}else if(np){if(!npGone)npGone=Date.now();if(Date.now()-npGone>8000)np=null}
  drawSong();if(page==='Settings'&&songState!==(songState=songLine()))repaint()}
 setInterval(listen,2000);
-setInterval(()=>{if(inAmb&&!np&&!document.hidden&&Date.now()-shotAt>180000)nextShot()},5000);
-function startAmb(){if(inAmb||goBy||locked())return;inAmb=true;T?.resting?.();drawAmb();root.classList.add('tvamb');if(!np)nextShot()}
-function stopAmb(){inAmb=false;npKey='';root.classList.remove('tvamb','tvnp');repaint()}
+setInterval(()=>{if(inAmb&&!document.hidden&&Date.now()-shotAt>180000)nextShot()},5000);
+function startAmb(){if(inAmb||goBy||locked())return;inAmb=true;T?.resting?.();drawAmb();root.classList.add('tvamb');nextShot()}
+function stopAmb(){inAmb=false;root.classList.remove('tvamb');repaint()}
 // Calendar heads-up: once per event, a quarter of an hour before, over whatever is on.
 let told=(()=>{try{return JSON.parse(localStorage.getItem('home-tv-heads')||'[]')}catch{return []}})();
 function headsUp(){if(!cfg.heads||!T?.headsUp||locked())return;const n=new Date();for(const e of eventsOn(dayKey())){if(!e.time)continue;const d=new Date(n);d.setHours(+e.time.slice(0,2),+e.time.slice(3,5),0,0);const m=Math.ceil((d-n)/6e4),k=[e.id,e.date,e.time].join('|');if(m<1||m>15||told.includes(k))continue;
