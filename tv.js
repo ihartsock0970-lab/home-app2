@@ -291,11 +291,11 @@ const isle=el(`<div id="tvIsle"><span class="ig"></span><span class="ic">${icon(
 const iq=x=>isle.querySelector(x),heard=()=>{try{return JSON.parse(T?.playing?.()||'{}')}catch{return {}}};
 const showing=()=>!document.hidden&&!inAmb&&!dayOn&&!goBy&&!locked()&&!root.classList.contains('tvclock');
 const PRI={song:1,lights:2,sleep:3,ctl:4,event:5,leave:6};
-let np=null,npGone=0,isleSong='',isleArt='',isleTimer=0,open=null,leaveT=0,leaveSaid=99,lastPos=0,told2=null,barsAre='',leaveWhy='';
+let np=null,npGone=0,isleSong='',isleArt='',isleTimer=0,open=null,leaveT=0,leaveSaid=99,lastPos=0,told2=null,holdOn=0,barsAre='',leaveWhy='';
 let barColor='#fff';const barTint=c=>{barColor=c;isle.style.setProperty('--bar',c)};
 const leaveMin=()=>leaveT?Math.max(0,Math.ceil((leaveT-Date.now())/6e4)):null;
 /** Puts the pill in the shape that fits what is going on. */
-function pose(){const k=open?.kind,lv=leaveMin(),cov=!!np&&(k==='ctl'||k==='song'||!open&&lv===null),bdg=!cov&&(!!open||lv!==null),c=nav.classList;
+function pose(){const k=open?.kind,mins=leaveMin(),lv=mins!==null&&(k==='leave'||mins<=(np?30:59))?mins:null,cov=!!np&&(k==='ctl'||k==='song'||!open&&lv===null),bdg=!cov&&(!!open||lv!==null),c=nav.classList;
  c.toggle('song',!!np||lv!==null);c.toggle('big',!!open);c.toggle('ctl',k==='ctl');c.toggle('cov',cov);c.toggle('bdg',bdg);c.toggle('bars',cov&&k!=='ctl');c.toggle('mins',bdg&&!open&&lv<60);c.toggle('still',!!npGone);c.toggle('late',lv!==null&&lv<=10&&(!open||k==='leave'));
  if(lv!==null){iq('.ir').textContent=lv?lv+'m':'Now';if(!open||k==='leave')badge(svg(CLOCK),lv>10?'#3a3f55':lv?'#c96a12':'#d70015')}}
 function badge(ic,color){const n=iq('.in');if(n._h!==ic){n._h=ic;n.innerHTML=ic}n.style.background=color;const h=/^#(..)(..)(..)$/.exec(color)?.slice(1).map(x=>parseInt(x,16));n.style.color=h&&h[0]*.299+h[1]*.587+h[2]*.114>165?'#14161f':'#fff'}
@@ -314,7 +314,7 @@ function closeCtl(){const was=open?.kind==='ctl';shut();if(was)nav.querySelector
 function ctlKey(k){clearTimeout(isleTimer);isleTimer=setTimeout(()=>closeCtl(true),10000);const l=[...isle.querySelectorAll('.im button')],i=l.indexOf(document.activeElement);
  if(k==='left')l[Math.max(0,i-1)].focus({preventScroll:true});else if(k==='right'){if(i<2)l[i+1].focus({preventScroll:true});else closeCtl(true)}
  else if(k==='down'){closeCtl(true);move('down')}
- else if(k==='ok'){const m=l[i]?.dataset.m;if(!m)return;l[i].animate([{transform:'scale(.84)'},{transform:'none'}],{duration:240,easing:'ease-out'});if(!T.control(m)){toast("Spotify isn't answering");return}if(m==='toggle'){npGone=npGone?0:Date.now();pose()}setTimeout(listen,350);setTimeout(listen,1200)}}
+ else if(k==='ok'){const m=l[i]?.dataset.m;if(!m)return;l[i].animate([{transform:'scale(.84)'},{transform:'none'}],{duration:240,easing:'ease-out'});if(!T.control(m)){toast("Spotify isn't answering");return}if(m==='toggle'){npGone=npGone?0:Date.now();holdOn=Date.now()+1000;pose()}setTimeout(listen,m==='toggle'?1050:350);setTimeout(listen,1800)}}
 /** One clear color from the cover, light enough for the bars. Skin and wood tones count for less. */
 function tone(im){try{const c=document.createElement('canvas');c.width=c.height=32;const x=c.getContext('2d');x.drawImage(im,0,0,32,32);const d=x.getImageData(0,0,32,32).data,bins=Array.from({length:18},()=>[0,0]);
  for(let i=0;i<d.length;i+=4){const r=d[i]/255,g=d[i+1]/255,b=d[i+2]/255,hi=Math.max(r,g,b),k=hi-Math.min(r,g,b);if(k<.08)continue;const h=(hi===r?((g-b)/k+6)%6:hi===g?(b-r)/k+2:(r-g)/k+4)*60,w=k*(h>8&&h<52?.4:1),o=bins[Math.floor(h/20)%18];o[0]+=w;o[1]+=w*(h%20)}
@@ -326,7 +326,7 @@ function drawIsle(){if(!np){isleSong=isleArt='';if(open?.kind==='ctl')closeCtl(t
  ring.style.display=np.dur>0?'':'none';isle.classList.toggle('ringed',np.dur>0);const v=iq('.v');v.style.transition=p<lastPos||s!==isleSong?'none':'';v.style.strokeDashoffset=100-p*100;lastPos=p;
  if(s!==isleSong){const first=!isleSong;isleSong=s;if(open?.kind==='ctl'){iq('b').textContent=np.title;iq('small').textContent=np.artist}else if(!npGone||first)openIsle('song',np.title,np.artist,4200)}}
 function listen(){const on=showing();if(told2!==on){told2=on;T?.notch?.(on)}if(document.hidden||locked()||root.classList.contains('tvclock'))return;
- if(T?.playing){const x=heard();if(x.title&&!x.paused){np=x;npGone=0}else if(np){if(x.title)np=x;if(!npGone)npGone=Date.now();if(open?.kind!=='ctl'&&Date.now()-npGone>(x.paused?20000:6000))np=null}drawIsle()}
+ if(T?.playing&&Date.now()>=holdOn){const x=heard();if(x.title&&!x.paused){np=x;npGone=0}else if(np){if(x.title)np=x;if(!npGone)npGone=Date.now();if(open?.kind!=='ctl'&&Date.now()-npGone>(x.paused?600000:6000))np=null}drawIsle()}
  const t=T?.leaving?.()||0;if(t!==leaveT){leaveT=t;leaveSaid=99;const l=leaveInfo();leaveWhy=t&&l&&Math.abs(l.t-t)<6e4?l.why:''}const m=leaveMin();if(m!==null){const mark=m>10?60:m>5?10:m>0?5:0;if(mark<leaveSaid&&showing()){const w=leaveWhy;if(tvNote('leave',m?`Leave in ${m<60?m+' min':Math.floor(m/60)+' hr '+m%60+' min'}`:'Time to go',w?'For '+w:'','','',20))leaveSaid=mark}}pose()}
 setInterval(listen,2000);
 // The bars follow the real sound: six parts of the song, tallest in the middle, gliding on every frame with round ends.
