@@ -18,7 +18,7 @@ const $=s=>tv.querySelector(s),pgEl=p=>$('#pg'+p),nav=$('#tvNav');
 let page='Home',pane='wake',selDay=dayKey(),idleAt=Date.now(),inAmb=false,held=new Map(),dragLevel=null,confirmOut=false,cities=null,lastQuery='';
 const locked=()=>root.classList.contains('pin-locked105');
 // Writes a block only when it really changed, and keeps the selection where it was.
-const cfg=Object.assign({dark:55,mins:60,lights:true,sleepAt:'',wake:false,wakeAt:'07:00',days:'all',rise:20,alarm:true,snooze:40,beat:1,match:true,heads:true,dims:{},leave:'cal',travel:20,leaveAt:'07:45',music:true,playlist:'',playlistName:'',keys:{}},(()=>{try{return JSON.parse(T?.setup?.()||'{}')}catch{return {}}})());
+const cfg=Object.assign({dark:55,mins:60,lights:true,sleepAt:'',wake:false,wakeAt:'07:00',days:'all',rise:20,alarm:true,snooze:40,beat:1,match:true,heads:true,bars:true,dims:{},leave:'cal',travel:20,leaveAt:'07:45',music:true,playlist:'',playlistName:'',keys:{}},(()=>{try{return JSON.parse(T?.setup?.()||'{}')}catch{return {}}})());
 if(cfg.dark!==55&&cfg.dims.off===undefined)cfg.dims.off={35:40,75:75,88:75}[cfg.dark]??60;
 const saveCfg=()=>{if(cfg.dims.off>=0)cfg.dark=cfg.dims.off;const keys={};for(const [k,{name,tap,hold}] of Object.entries(cfg.keys))if(tap||hold)keys[k]={name,tap,hold};T?.saveSetup?.(JSON.stringify({...cfg,keys}));repaint()};
 const helper=()=>T?.helper?.()||'off';
@@ -72,7 +72,7 @@ const stepRow=(k,name)=>`<button class="f op row" data-k="${k}" data-step="${k}"
 function step(dir){const k=document.activeElement.dataset.step,n=dir==='right'?5:-5;cfg[k]=k==='travel'?Math.max(0,Math.min(120,cfg.travel+n)):hhmm(mins(cfg[k])+n);document.activeElement.querySelector('em').textContent=stepText(k);clearTimeout(stepT);stepT=setTimeout(saveCfg,500)}
 const rows={
  wake(){cfg.wake=!cfg.wake;saveCfg()},days(){cfg.days=cycle(DAYS.map(x=>x[0]),cfg.days);saveCfg()},rise(){cfg.rise=cfg.rise?0:20;saveCfg()},idle(){localStorage.setItem('home-tv-idle',cycle(IDLES.map(x=>x[0]),idleMin()));repaint()},alarm(){cfg.alarm=!cfg.alarm;saveCfg()},leave(){cfg.leave=cycle(LEAVE.map(x=>x[0]),cfg.leave);saveCfg()},music(){cfg.music=!cfg.music;saveCfg()},wbrief(){localStorage.setItem('home-tv-brief',briefOn()?'0':'1');repaint()},
- heads(){cfg.heads=!cfg.heads;saveCfg()},match(){cfg.match=!cfg.match;saveCfg();applyDim()},dims(){showDim(true)},mins(){cfg.mins=cycle(MINS.map(x=>x[0]),cfg.mins);saveCfg()},sleepAt(){cfg.sleepAt=cycle(NIGHT,cfg.sleepAt);saveCfg()},
+ bars(){cfg.bars=!cfg.bars;saveCfg()},heads(){cfg.heads=!cfg.heads;saveCfg()},match(){cfg.match=!cfg.match;saveCfg();applyDim()},dims(){showDim(true)},mins(){cfg.mins=cycle(MINS.map(x=>x[0]),cfg.mins);saveCfg()},sleepAt(){cfg.sleepAt=cycle(NIGHT,cfg.sleepAt);saveCfg()},
  rtap(){showRem({v:'pick',id:rem.id,how:'tap'})},rhold(){showRem({v:'pick',id:rem.id,how:'hold'})}};
 // Music lights: the app listens to the TV and drives the bulbs itself, so this only starts, stops and describes it.
 const MUSE=['Gentle','Normal','Strong'];
@@ -195,7 +195,7 @@ Settings(){
  voice:()=>`<h1>Voice</h1><p>Press OK on a voice to hear it. The last one you pick is used for your briefing.</p><div class="pbody opts two">${voices===null?'<p class="none">Loading voices…</p>':voices.length?voices.slice(0,14).map((v,i)=>`<button class="f op ${v===voiceNow?'on':''}" data-k="v${i}" data-voice="${esc(v)}">Voice ${i+1}</button>`).join(''):'<p class="none">No voices found on this TV</p>'}</div>`,
  boot:()=>{const b=T?.startState?.()||'off';return `<h1>Open at startup</h1><p>${b==='on'?'Ready. Run the one-time step on your Mac to finish.':'Makes Home the first thing you see. Needs a one-time step on your Mac.'}</p><div class="pbody opts"><button class="f op ${b==='off'?'':'on'}" data-k="bon" data-boot="1">On</button><button class="f op ${b==='off'?'on':''}" data-k="boff" data-boot="0">Off</button></div>`},
  more:()=>{const l=installed.filter(a=>!APPS.some(x=>x[1]===a.pkg));return `<h1>Other TV apps</h1><p>Everything else installed on this TV.</p><div class="pbody more">${l.map(a=>appTile(a)).join('')||'<p class="none">No other apps</p>'}</div>`},
- tv:()=>{const u=ups(),go=u.app||u.pending,b=T?.startState?.()||'active';return `<h1>This TV</h1><p>${T?.updates?`Home ${esc(u.name||'')}. ${esc(u.note||(u.app?`Version ${u.appName} is ready.`:u.pending?'An update is ready.':'Updates by itself from GitHub.'))}`:'Wallpaper, weather, apps and Wi-Fi.'}</p><div class="pbody opts wide">${go?`<button class="f op" data-k="upd" data-upgo>${u.busy?'Working…':'Update now'}</button>`:''}${openRow('wall','Wallpaper')}${openRow('city','Weather city',display.city?.label.split(',')[0])}${openRow('more','Other TV apps')}${b==='active'?'':openRow('boot','Open at startup')}${T?.updates&&!go?`<button class="f op" data-k="upd" data-uplook>${u.busy?'Checking…':'Check for updates'}</button>`:''}<button class="f op" data-k="sys" data-sys>Wi-Fi and TV settings</button><button class="f op" data-k="out" data-outtv>${confirmOut?'Press again to sign out':'Sign out of this TV'}</button></div>`},
+ tv:()=>{const u=ups(),go=u.app||u.pending,b=T?.startState?.()||'active';return `<h1>This TV</h1><p>${T?.updates?`Home ${esc(u.name||'')}. ${esc(u.note||(u.app?`Version ${u.appName} is ready.`:u.pending?'An update is ready.':'Updates by itself from GitHub.'))}`:'Wallpaper, weather, apps and Wi-Fi.'}</p><div class="pbody opts wide">${go?`<button class="f op" data-k="upd" data-upgo>${u.busy?'Working…':'Update now'}</button>`:''}${openRow('wall','Wallpaper')}${openRow('city','Weather city',display.city?.label.split(',')[0])}${openRow('more','Other TV apps')}${T?.bands?row('bars','Music bars',cfg.bars?'Follow the sound':'Simple'):''}${b==='active'?'':openRow('boot','Open at startup')}${T?.updates&&!go?`<button class="f op" data-k="upd" data-uplook>${u.busy?'Checking…':'Check for updates'}</button>`:''}<button class="f op" data-k="sys" data-sys>Wi-Fi and TV settings</button><button class="f op" data-k="out" data-outtv>${confirmOut?'Press again to sign out':'Sign out of this TV'}</button></div>`},
 }[pane];
  put($('#sPane'),body())}};
 const idleMin=()=>{const v=localStorage.getItem('home-tv-idle');return v===null?5:+v};
@@ -283,30 +283,61 @@ function nextShot(tries=0){const l=SHOTS[part()].filter(n=>shotURL(n));if(!l.len
 function drawAmb(){const w=wxNow(),n=upcoming(1)[0],t=new Date(),soon=n&&n.when==='Today'&&n.time&&(+n.time.slice(0,2)*60+ +n.time.slice(3)-t.getHours()*60-t.getMinutes())<=120;
  amb.querySelector('.t').textContent=clockText();amb.querySelector('.d').textContent=[dateText(),w?.current?Math.round(w.current.temperature_2m)+'°':''].filter(Boolean).join('   ');amb.querySelector('.n').textContent=soon?n.title+', '+t12(n.time):'';amb.dataset.part=part()}
 setInterval(()=>{if(inAmb&&!document.hidden&&Date.now()-shotAt>180000)nextShot()},5000);
-function startAmb(){if(inAmb||goBy||locked())return;inAmb=true;T?.resting?.();drawAmb();root.classList.add('tvamb');nextShot()}
+function startAmb(){if(inAmb||goBy||locked())return;inAmb=true;shut();listen();T?.resting?.();drawAmb();root.classList.add('tvamb');nextShot()}
 function stopAmb(){inAmb=false;root.classList.remove('tvamb');repaint()}
-// What's playing lives in the menu pill. The pill opens to show a new song, then sits around the menu with the cover and moving bars.
-const isle=el(`<div id="tvIsle"><span class="ig"></span><span class="ic">${icon('volume')}<img alt=""></span><span class="it"><b></b><small></small></span><span class="ib"><i></i><i></i><i></i><i></i></span></div>`);nav.append(isle);
-let np=null,npGone=0,isleSong='',isleArt='',isleTimer=0;
-const heard=()=>{try{return JSON.parse(T?.playing?.()||'{}')}catch{return {}}};
-const shrink=()=>{clearTimeout(isleTimer);nav.classList.remove('big')};
+// The menu pill doubles as a notch. It opens for a new song, a light change, an event, Sleep mode or time to leave, then settles around the menu.
+const svg=x=>`<span class="icon"><svg viewBox="0 0 24 24">${x}</svg></span>`,CLOCK='<circle cx="12" cy="12" r="8.2"/><path d="M12 7.4V12l3.1 1.9"/>';
+const isle=el(`<div id="tvIsle"><span class="ig"></span><span class="ic">${icon('volume')}<img alt=""><svg class="rg" viewBox="0 0 44 44"><circle cx="22" cy="22" r="20.6"/><circle class="v" pathLength="100" cx="22" cy="22" r="20.6"/></svg></span><span class="in"></span><span class="it"><b></b><small></small></span><span class="ib"><i></i><i></i><i></i><i></i></span><span class="ir"></span><span class="im"><button data-m="prev" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M19 6v12l-9-6zM6 6h2.6v12H6z"/></svg></button><button data-m="toggle" aria-label="Play or pause"><svg viewBox="0 0 24 24"><path class="pa" d="M7 5h3.6v14H7zM13.4 5H17v14h-3.6z"/><path class="pl" d="M8 5v14l11-7z"/></svg></button><button data-m="next" aria-label="Skip"><svg viewBox="0 0 24 24"><path d="M5 6v12l9-6zM15.4 6H18v12h-2.6z"/></svg></button></span></div>`);nav.append(isle);
+const iq=x=>isle.querySelector(x),heard=()=>{try{return JSON.parse(T?.playing?.()||'{}')}catch{return {}}};
+const showing=()=>!document.hidden&&!inAmb&&!dayOn&&!goBy&&!locked()&&!root.classList.contains('tvclock');
+const PRI={song:1,lights:2,sleep:3,ctl:4,event:5,leave:6};
+let np=null,npGone=0,isleSong='',isleArt='',isleTimer=0,open=null,leaveT=0,leaveSaid=99,lastPos=0,told2=null;
+const leaveMin=()=>leaveT?Math.max(0,Math.ceil((leaveT-Date.now())/6e4)):null;
+/** Puts the pill in the shape that fits what is going on. */
+function pose(){const k=open?.kind,lv=leaveMin(),cov=!!np&&(k==='ctl'||k==='song'||!open&&lv===null),bdg=!cov&&(!!open||lv!==null),c=nav.classList;
+ c.toggle('song',!!np||lv!==null);c.toggle('big',!!open);c.toggle('ctl',k==='ctl');c.toggle('cov',cov);c.toggle('bdg',bdg);c.toggle('bars',cov&&k!=='ctl');c.toggle('mins',bdg&&!open&&lv<60);c.toggle('still',!!npGone);c.toggle('late',lv!==null&&lv<=10&&(!open||k==='leave'));
+ if(lv!==null){iq('.ir').textContent=lv?lv+'m':'Now';if(!open||k==='leave')badge(svg(CLOCK),lv>10?'#3a3f55':lv?'#c96a12':'#d70015')}}
+function badge(ic,color){const n=iq('.in');if(n._h!==ic){n._h=ic;n.innerHTML=ic}n.style.background=color;const h=/^#(..)(..)(..)$/.exec(color)?.slice(1).map(x=>parseInt(x,16));n.style.color=h&&h[0]*.299+h[1]*.587+h[2]*.114>165?'#14161f':'#fff'}
+function shut(){clearTimeout(isleTimer);open=null;pose()}
+const shrink=()=>{if(open&&open.kind!=='ctl'&&(open.kind==='song'||Date.now()-open.at>1500))shut()};
+/** Opens the pill. The more urgent notice wins, and it waits while the menu is being used. */
+function openIsle(kind,title,sub,ms){if(!showing()||open&&PRI[open.kind]>PRI[kind]||kind!=='ctl'&&nav.contains(document.activeElement)&&now()-lastT<4000)return false;
+ open={kind,at:Date.now()};iq('b').textContent=title;iq('small').textContent=sub||'';isle.classList.toggle('one',!sub);clearTimeout(isleTimer);isleTimer=setTimeout(kind==='ctl'?()=>closeCtl(true):shut,ms);pose();return true}
+window.tvNote=(kind,title,sub,color,ic,tries=0)=>{if(open?.kind==='ctl'&&PRI[kind]>PRI.ctl&&Date.now()-open.at<6000||!openIsle(kind,title,sub,kind==='event'?9000:kind==='leave'?7000:kind==='lights'?2600:4200)){
+  if(kind==='event'&&!showing()){T?.headsUp?.(title,sub,color);return false}if(PRI[kind]>=PRI.event&&tries<20)setTimeout(()=>tvNote(kind,title,sub,color,ic,tries+1),1500);return false}
+ if(kind!=='leave')badge(ic||(kind==='sleep'?icon('moon'):svg(CLOCK)),color||'#5e5ce6');return true};
+// Music controls: left from Home in the menu.
+function openCtl(){if(!np||!T?.control)return false;if(!openIsle('ctl',np.title,np.artist,10000))return false;iq('[data-m=toggle]').focus({preventScroll:true});return true}
+function closeCtl(back){const was=open?.kind==='ctl';shut();if(was&&back)nav.querySelector('.f').focus({preventScroll:true})}
+function ctlKey(k){clearTimeout(isleTimer);isleTimer=setTimeout(()=>closeCtl(true),10000);const l=[...isle.querySelectorAll('.im button')],i=l.indexOf(document.activeElement);
+ if(k==='left')l[Math.max(0,i-1)].focus({preventScroll:true});else if(k==='right'){if(i<2)l[i+1].focus({preventScroll:true});else closeCtl(true)}
+ else if(k==='down'){closeCtl(true);move('down')}
+ else if(k==='ok'){const m=l[i]?.dataset.m;if(!m)return;l[i].animate([{transform:'scale(.84)'},{transform:'none'}],{duration:240,easing:'ease-out'});if(!T.control(m)){toast("Spotify isn't answering");return}if(m==='toggle'){npGone=npGone?0:Date.now();pose()}setTimeout(listen,350);setTimeout(listen,1200)}}
 /** One clear color from the cover, light enough for the bars. Skin and wood tones count for less. */
 function tone(im){try{const c=document.createElement('canvas');c.width=c.height=32;const x=c.getContext('2d');x.drawImage(im,0,0,32,32);const d=x.getImageData(0,0,32,32).data,bins=Array.from({length:18},()=>[0,0]);
  for(let i=0;i<d.length;i+=4){const r=d[i]/255,g=d[i+1]/255,b=d[i+2]/255,hi=Math.max(r,g,b),k=hi-Math.min(r,g,b);if(k<.08)continue;const h=(hi===r?((g-b)/k+6)%6:hi===g?(b-r)/k+2:(r-g)/k+4)*60,w=k*(h>8&&h<52?.4:1),o=bins[Math.floor(h/20)%18];o[0]+=w;o[1]+=w*(h%20)}
  let n=0;bins.forEach((o,q)=>{if(o[0]>bins[n][0])n=q});return bins[n][0]<12?'#fff':`hsl(${Math.round(n*20+bins[n][1]/bins[n][0])},58%,72%)`}catch{return '#fff'}}
 function isleCover(k){const im=isle.querySelector('img'),u=np.art?T.cover():'';im.hidden=true;isle.style.setProperty('--bar','#fff');if(!u)return;
  const load=cors=>{const t=new Image();if(cors)t.crossOrigin='anonymous';t.onload=()=>{if(isleArt!==k)return;im.src=u;im.hidden=false;if(cors)isle.style.setProperty('--bar',tone(t))};t.onerror=()=>cors&&load(false);t.src=u};load(true)}
-function drawIsle(){if(!np){isleSong=isleArt='';shrink();nav.classList.remove('song');return}
- const s=np.title+'|'+np.artist,a=s+'|'+np.art;nav.classList.toggle('still',!!npGone);if(a!==isleArt){isleArt=a;isleCover(a)}
- if(s!==isleSong){isleSong=s;isle.querySelector('b').textContent=np.title;isle.querySelector('small').textContent=np.artist;
-  nav.classList.add('song');if(!inAmb&&!dayOn&&!goBy&&!nav.contains(document.activeElement)){nav.classList.add('big');clearTimeout(isleTimer);isleTimer=setTimeout(shrink,4200)}}}
-function listen(){if(document.hidden||locked()||!T?.playing||root.classList.contains('tvclock'))return;const x=heard();
- if(x.title){np=x;npGone=0}else if(np){if(!npGone)npGone=Date.now();if(Date.now()-npGone>6000)np=null}drawIsle()}
+function drawIsle(){if(!np){isleSong=isleArt='';if(open?.kind==='ctl')closeCtl(true);else if(open?.kind==='song')shut();return}
+ const s=np.title+'|'+np.artist,a=s+'|'+np.art,ring=iq('.rg'),p=np.dur>0?Math.max(0,Math.min(1,np.pos/np.dur)):0;if(a!==isleArt){isleArt=a;isleCover(a)}
+ ring.style.display=np.dur>0?'':'none';isle.classList.toggle('ringed',np.dur>0);const v=iq('.v');v.style.transition=p<lastPos||s!==isleSong?'none':'';v.style.strokeDashoffset=100-p*100;lastPos=p;
+ if(s!==isleSong){const first=!isleSong;isleSong=s;if(open?.kind==='ctl'){iq('b').textContent=np.title;iq('small').textContent=np.artist}else if(!npGone||first)openIsle('song',np.title,np.artist,4200)}}
+function listen(){const on=showing();if(told2!==on){told2=on;T?.notch?.(on)}if(document.hidden||locked()||root.classList.contains('tvclock'))return;
+ if(T?.playing){const x=heard();if(x.title&&!x.paused){np=x;npGone=0}else if(np){if(x.title)np=x;if(!npGone)npGone=Date.now();if(open?.kind!=='ctl'&&Date.now()-npGone>(x.paused?20000:6000))np=null}drawIsle()}
+ const t=T?.leaving?.()||0;if(t!==leaveT){leaveT=t;leaveSaid=99}const m=leaveMin();if(m!==null){const mark=m>10?60:m>5?10:m>0?5:0;if(mark<leaveSaid&&showing()){const w=leaveInfo()?.why;if(tvNote('leave',m?`Leave in ${m<60?m+' min':Math.floor(m/60)+' hr '+m%60+' min'}`:'Time to go',w?'For '+w:'','','',20))leaveSaid=mark}}pose()}
 setInterval(listen,2000);
+// The bars follow the real sound, about twelve times a second. If the TV can't hear it, they fall back to a simple loop.
+{const l=[...isle.querySelectorAll('.ib i')];let dead=0;(function beat(){const c=nav.classList;if(!cfg.bars||!T?.bands||!c.contains('bars')||npGone||!showing()){c.remove('beat');dead=0;return setTimeout(beat,700)}
+ const x=T.bands().split(',').map(Number),none=x.length<4||x.every(v=>!v);dead=none?dead+1:0;if(x.length<4||dead>45){c.remove('beat');dead=0;return setTimeout(beat,8000)}
+ c.add('beat');l.forEach((b,i)=>b.style.transform=`scaleY(${(.16+x[[0,1,2,3][i]]*.0084).toFixed(3)})`);setTimeout(beat,80)})()}
+// A light setting picked with the remote shows its name and color.
+{const byHand=()=>now()-lastT<1500,a=choose,b=roomCommand102;choose=(...x)=>{const q=a(...x),s=scenes102.find(y=>y.id===x[0]);if(s&&byHand())tvNote('lights',s.name,'Lights',tint103(s),icon(s.i));return q};
+ roomCommand102=(...x)=>{const q=b(...x),p=x[0]?.power;if(p&&byHand())tvNote('lights',p==='on'?'Lights on':'Lights off','',p==='on'?'#c98a1b':'#3a3f55',icon('power'));return q}}
 // Calendar heads-up: once per event, a quarter of an hour before, over whatever is on.
 let told=(()=>{try{return JSON.parse(localStorage.getItem('home-tv-heads')||'[]')}catch{return []}})();
-function headsUp(){if(!cfg.heads||!T?.headsUp||locked())return;const n=new Date();for(const e of eventsOn(dayKey())){if(!e.time)continue;const d=new Date(n);d.setHours(+e.time.slice(0,2),+e.time.slice(3,5),0,0);const m=Math.ceil((d-n)/6e4),k=[e.id,e.date,e.time].join('|');if(m<1||m>15||told.includes(k))continue;
- told=[...told,k].slice(-30);localStorage.setItem('home-tv-heads',JSON.stringify(told));T.headsUp(e.title,`In ${m} minute${m===1?'':'s'}, ${t12(e.time)}`,eventColors[e.color]||'#49a8ff');return}}
+function headsUp(){if(!cfg.heads||locked()||!T?.headsUp&&!showing())return;const n=new Date();for(const e of eventsOn(dayKey())){if(!e.time)continue;const d=new Date(n);d.setHours(+e.time.slice(0,2),+e.time.slice(3,5),0,0);const m=Math.ceil((d-n)/6e4),k=[e.id,e.date,e.time].join('|');if(m<1||m>15||told.includes(k))continue;
+ told=[...told,k].slice(-30);localStorage.setItem('home-tv-heads',JSON.stringify(told));tvNote('event',e.title,`In ${m} minute${m===1?'':'s'}, ${t12(e.time)}`,eventColors[e.color]||'#49a8ff');return}}
 setInterval(headsUp,15000);
 // ---------- spoken briefing ----------
 const day=el('<div id="tvDay"><div></div></div>');document.body.append(day);
@@ -357,6 +388,8 @@ window.tvKey=function(k){shrink();const t=now();if(k===lastK&&t-lastT<70)return;
  if(goBy)return stopGo();
  if(dayOn)return stopDay();
  if(inAmb){stopAmb();morning();return}
+ if(open?.kind==='ctl')return ctlKey(k);
+ if(k==='left'&&document.activeElement?.dataset.k==='navHome'&&openCtl())return;
  if(k==='ok')return ok();
  if((k==='left'||k==='right')&&'slide'in(document.activeElement?.dataset||{}))return slide(k);
  if((k==='left'||k==='right')&&'muse'in(document.activeElement?.dataset||{})&&musicState().on)return museStep(k);
@@ -367,6 +400,7 @@ window.tvBack=function(){idleAt=Date.now();lastActivity=idleAt;
  if(dayOn){stopDay();return true}
  if(inAmb){stopAmb();return true}
  if(locked()){const i=document.getElementById('pinInput105');if(!i.value)return false;document.querySelector('[data-digit105=back]').click();return true}
+ if(open?.kind==='ctl'){closeCtl(true);return true}
  const x=document.activeElement;
  if(page==='Settings'&&pane==='sleep'&&dimList){showDim(false);return true}
  if(page==='Settings'&&UP[pane]){upPane();return true}
@@ -375,10 +409,10 @@ window.tvBack=function(){idleAt=Date.now();lastActivity=idleAt;
  if(page!=='Home'){go('Home');toNav();return true}
  if(!nav.contains(x)){toNav();return true}
  return false};
-window.tvHomeKey=function(){idleAt=Date.now();upFlow=false;stopGo();if(dayOn)stopDay();if(inAmb)stopAmb();if(!locked()){go('Home');enter()}};
+window.tvHomeKey=function(){idleAt=Date.now();shut();upFlow=false;stopGo();if(dayOn)stopDay();if(inAmb)stopAmb();if(!locked()){go('Home');enter()}};
 window.tvRefresh=repaint;
 window.tvAppsChanged=()=>{loadApps();repaint()};
-document.addEventListener('visibilitychange',()=>{idleAt=Date.now();if(document.hidden){upFlow=false;stopDay();stopGo()}else{if(inAmb)stopAmb();repaint();morning();setTimeout(listen,500)}});
+document.addEventListener('visibilitychange',()=>{idleAt=Date.now();if(document.hidden){shut();told2=false;upFlow=false;stopDay();stopGo()}else{if(inAmb)stopAmb();repaint();morning();setTimeout(listen,500)}});
 // ---------- start ----------
 if(!localStorage.getItem('home-tv-city')){localStorage.setItem('home-tv-city','1');manualCity107({label:'Surprise, Arizona',lat:33.63,lon:-112.37});fetchWeather(true)}
 // The passcode is asked once to connect the TV. After that it only returns if you sign out or the sign-in is revoked.
