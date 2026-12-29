@@ -13,14 +13,14 @@ const tv=el(`<div id="tv"><nav id="tvNav">${PAGES.map(([k,n])=>`<button class="f
 <section class="pg" id="pgWeather"></section>
 <section class="pg" id="pgSettings"><div class="menu" id="sMenu"></div><div class="card pane" id="sPane"></div></section></div>`);
 const song2=el(`<div id="tvSong2"><span class="ic">${icon('volume')}<img alt="" hidden><svg class="rg" viewBox="0 0 44 44"><circle cx="22" cy="22" r="20.6"/><circle class="v" pathLength="100" cx="22" cy="22" r="20.6"/></svg></span><span class="tx"><b></b><small></small></span><canvas width="102" height="84"></canvas></div>`);
-const amb=el('<div id="tvAmb"><div class="shot2"></div><div class="shot2"></div><video muted playsinline preload="auto"></video><canvas class="fz" width="1280" height="720"></canvas><div class="veil"></div><div class="info"><div class="t"></div><div class="d"></div><div class="n"></div></div></div>');
+const amb=el('<div id="tvAmb"><div class="shot2"></div><div class="shot2"></div><video muted playsinline preload="auto" poster="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"></video><canvas class="fz" width="1280" height="720"></canvas><div class="veil"></div><div class="info"><div class="t"></div><div class="d"></div><div class="n"></div></div></div>');
 amb.append(song2);
 document.body.append(tv,amb);
 const $=s=>tv.querySelector(s),pgEl=p=>$('#pg'+p),nav=$('#tvNav');
 let page='Home',pane='wake',selDay=dayKey(),idleAt=Date.now(),inAmb=false,held=new Map(),dragLevel=null,confirmOut=false,cities=null,lastQuery='';
 const locked=()=>root.classList.contains('pin-locked105');
 // Writes a block only when it really changed, and keeps the selection where it was.
-const cfg=Object.assign({dark:55,mins:60,lights:true,sleepAt:'',wake:false,wakeAt:'07:00',days:'all',rise:20,alarm:true,snooze:40,beat:1,match:true,heads:true,bars:true,film:true,dims:{},leave:'cal',travel:20,leaveAt:'07:45',music:true,playlist:'',playlistName:'',keys:{}},(()=>{try{return JSON.parse(T?.setup?.()||'{}')}catch{return {}}})());
+const cfg=Object.assign({dark:55,mins:60,lights:true,sleepAt:'',wake:false,wakeAt:'07:00',days:'all',rise:20,alarm:true,snooze:40,beat:1,match:true,heads:true,bars:true,film:true,glass:true,dims:{},leave:'cal',travel:20,leaveAt:'07:45',music:true,playlist:'',playlistName:'',keys:{}},(()=>{try{return JSON.parse(T?.setup?.()||'{}')}catch{return {}}})());
 if(cfg.dark!==55&&cfg.dims.off===undefined)cfg.dims.off={35:40,75:75,88:75}[cfg.dark]??60;
 const saveCfg=()=>{if(cfg.dims.off>=0)cfg.dark=cfg.dims.off;const keys={};for(const [k,{name,tap,hold}] of Object.entries(cfg.keys))if(tap||hold)keys[k]={name,tap,hold};T?.saveSetup?.(JSON.stringify({...cfg,keys}));repaint()};
 const helper=()=>T?.helper?.()||'off';
@@ -50,7 +50,7 @@ function sceneNow(){const ls=roomLights102(),fits=x=>x&&x.base.power!=='off'&&ls
 function wantDim(){const own=id=>cfg.dims[id]??-1;if(!anyOn())return atNight()?(own('off')<0?60:own('off')):0;const x=sceneNow(),o=x?own(x.id):-1;return o>=0?o:autoDim(groupLevel104())}
 function applyDim(){if(!T?.dim)return;if(!cfg.match){T.dim(0);return}if(lightsReady()&&roomLights102().length&&!musicState().on)T.dim(wantDim())}
 let syncAt=0;
-window.tvWatch=async()=>{headsUp();if(document.hidden&&Date.now()-syncAt>300000){syncAt=Date.now();runSync()}if(document.hidden&&cfg.match)try{await refreshLights098()}catch{}applyDim()};
+window.tvWatch=async()=>{headsUp();if(document.hidden)findTrip();if(document.hidden&&Date.now()-syncAt>300000){syncAt=Date.now();runSync()}if(document.hidden&&cfg.match)try{await refreshLights098()}catch{}applyDim()};
 // Updates come from GitHub. New screens switch over by themselves; a new app needs one press of OK.
 const ups=()=>{try{return JSON.parse(T?.updates?.()||'{}')}catch{return {}}};
 let toldApp=0;
@@ -69,12 +69,12 @@ function closeRem(){dimList=false;if(rem.v==='list')return;rem={v:'list'};T?.lea
 function tidy(){for(const [k,b] of Object.entries(cfg.keys)){delete b.fresh;if(!b.tap&&!b.hold)delete cfg.keys[k]}saveCfg()}
 const mins=t=>+t.slice(0,2)*60+ +t.slice(3),hhmm=m=>{m=(m+1440)%1440;return String(m/60|0).padStart(2,'0')+':'+String(m%60).padStart(2,'0')};
 let stepT=0;
-const stepText=k=>k==='travel'?cfg.travel+' minutes':t12(cfg[k]);
+const stepText=k=>k==='travel'?(cfg.travel?cfg.travel+' minutes':'No countdown'):t12(cfg[k]);
 const stepRow=(k,name)=>`<button class="f op row" data-k="${k}" data-step="${k}"><span>${name}<small>Press left or right</small></span><em>${stepText(k)}</em></button>`;
 function step(dir){const k=document.activeElement.dataset.step,n=dir==='right'?5:-5;cfg[k]=k==='travel'?Math.max(0,Math.min(120,cfg.travel+n)):hhmm(mins(cfg[k])+n);document.activeElement.querySelector('em').textContent=stepText(k);clearTimeout(stepT);stepT=setTimeout(saveCfg,500)}
 const rows={
  wake(){cfg.wake=!cfg.wake;saveCfg()},days(){cfg.days=cycle(DAYS.map(x=>x[0]),cfg.days);saveCfg()},rise(){cfg.rise=cfg.rise?0:20;saveCfg()},idle(){localStorage.setItem('home-tv-idle',cycle(IDLES.map(x=>x[0]),idleMin()));repaint()},alarm(){cfg.alarm=!cfg.alarm;saveCfg()},leave(){cfg.leave=cycle(LEAVE.map(x=>x[0]),cfg.leave);saveCfg()},music(){cfg.music=!cfg.music;saveCfg()},wbrief(){localStorage.setItem('home-tv-brief',briefOn()?'0':'1');repaint()},
- bars(){cfg.bars=!cfg.bars;saveCfg()},film(){cfg.film=!cfg.film;saveCfg();askFilms()},heads(){cfg.heads=!cfg.heads;saveCfg()},match(){cfg.match=!cfg.match;saveCfg();applyDim()},dims(){showDim(true)},mins(){cfg.mins=cycle(MINS.map(x=>x[0]),cfg.mins);saveCfg()},sleepAt(){cfg.sleepAt=cycle(NIGHT,cfg.sleepAt);saveCfg()},
+ glass(){cfg.glass=!cfg.glass;saveCfg()},bars(){cfg.bars=!cfg.bars;saveCfg()},film(){cfg.film=!cfg.film;saveCfg();askFilms()},heads(){cfg.heads=!cfg.heads;saveCfg()},match(){cfg.match=!cfg.match;saveCfg();applyDim()},dims(){showDim(true)},mins(){cfg.mins=cycle(MINS.map(x=>x[0]),cfg.mins);saveCfg()},sleepAt(){cfg.sleepAt=cycle(NIGHT,cfg.sleepAt);saveCfg()},
  rtap(){showRem({v:'pick',id:rem.id,how:'tap'})},rhold(){showRem({v:'pick',id:rem.id,how:'hold'})}};
 // Music lights: the app listens to the TV and drives the bulbs itself, so this only starts, stops and describes it.
 const MUSE=['Gentle','Normal','Strong'];
@@ -123,10 +123,12 @@ let snoozed=false;
 async function snoozeLights(dim){if(dim?!cfg.rise||cfg.snooze>=80:!snoozed)return;snoozed=dim;riseOff=true;
  try{for(const l of await lifxRequest098({action:'list'}))if(l.connected&&l.power==='on'&&String(l.group?.name||'').trim().toLowerCase()==='bedroom lights')await lifxRequest098({action:'set',selector:'id:'+l.id,power:'on',brightness:dim?cfg.snooze/100:.8,duration:dim?4:8});if(!dim)setTimeout(()=>refreshLights098(),9500)}catch{}}
 // When to walk out of the door, from the first thing on the calendar or a set time.
-function leaveInfo(){const n=new Date(),at=t=>{const d=new Date(n);d.setHours(+t.slice(0,2),+t.slice(3,5),0,0);return +d};let t=0,why='';
- if(cfg.leave==='cal'){const e=eventsOn(dayKey()).filter(e=>e.time&&at(e.time)-cfg.travel*6e4>+n).sort((a,b)=>a.time.localeCompare(b.time))[0];if(e){t=at(e.time)-cfg.travel*6e4;why=e.title}}
- else if(cfg.leave==='time')t=at(cfg.leaveAt);
- return t>+n&&t-n<5*36e5?{t,why}:null}
+const atToday=t=>{const d=new Date();d.setHours(+t.slice(0,2),+t.slice(3,5),0,0);return +d};
+let skipped=[];try{skipped=JSON.parse(localStorage.getItem('tv-skip-v1')||'[]')}catch{}
+/** Today's trips, soonest first. An event with a drive time says exactly when to go. A one-time event without one uses the usual travel time; a repeating one is left alone. */
+function trips(){if(cfg.leave!=='cal')return [];const day=dayKey(),out=[];for(const e of eventsOn(day)){if(!e.time)continue;const mapped=e.drive>0&&typeof leaveAt120==='function';if(!mapped&&(!cfg.travel||e.blockTask||e.repeat&&e.repeat!=='None'))continue;
+  const key=[e.id,day,e.time].join('|');if(skipped.includes(key))continue;const mins=mapped?tripMins120(e,e.time,day):cfg.travel;out.push({t:mapped?leaveAt120(e,day):atToday(e.time)-mins*6e4,why:e.title,mins,mapped,key})}return out.sort((a,b)=>a.t-b.t)}
+function leaveInfo(){const n=Date.now(),l=cfg.leave==='time'?{t:atToday(cfg.leaveAt),why:'',mins:0}:trips().find(x=>x.t>n);return l&&l.t>n&&l.t-n<5*36e5?l:null}
 const hm=t=>{const d=new Date(t);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
 let upFlow=false,goBy=null,goTimer=0;
 // Accepts a shared Spotify link, from the box in Settings or sent from the Mac.
@@ -134,11 +136,42 @@ window.tvPlaylist=async v=>{const m=String(v).match(/(playlist|album|artist)[/:]
  cfg.playlist='spotify:'+m[1]+':'+m[2];cfg.playlistName='';cfg.music=true;saveCfg();toast('Morning playlist saved');
  try{const j=await(await fetch('https://open.spotify.com/oembed?url='+encodeURIComponent('https://open.spotify.com/'+m[1]+'/'+m[2]))).json();if(j.title&&cfg.playlist.endsWith(m[2])){cfg.playlistName=String(j.title).slice(0,60);saveCfg()}}catch{}return true};
 function afterDay(){if(!upFlow)return;upFlow=false;const l=leaveInfo();T?.afterUp?.(l?l.t:0,cfg.music);if(l&&!cfg.music)startGo(l)}
-function drawGo(){const m=Math.ceil((goBy.t-Date.now())/6e4);if(m<=0)return stopGo();day._h='';day.firstElementChild.innerHTML=`<div class="dl"><span>${m}</span></div><div class="dr"><h2>${m===1?'Minute':'Minutes'} until you leave</h2><b>${t12(hm(goBy.t)).replace(/ .M/,'')}</b>${goBy.why?`<p><span>${esc(goBy.why)}</span><em>${cfg.travel} min away</em></p>`:'<p><span>Time to leave</span></p>'}</div>`}
+function drawGo(){const m=Math.ceil((goBy.t-Date.now())/6e4);if(m<=0)return stopGo();day._h='';day.firstElementChild.innerHTML=`<div class="dl"><span>${m}</span></div><div class="dr"><h2>${m===1?'Minute':'Minutes'} until you leave</h2><b>${t12(hm(goBy.t)).replace(/ .M/,'')}</b>${goBy.why?`<p><span>${esc(goBy.why)}</span><em>${goBy.mins} min away</em></p>`:'<p><span>Time to leave</span></p>'}</div>`}
 function startGo(l){goBy=l;drawGo();root.classList.add('tvday');clearInterval(goTimer);goTimer=setInterval(drawGo,5000)}
 function stopGo(){if(!goBy)return;goBy=null;clearInterval(goTimer);root.classList.remove('tvday');idleAt=Date.now();repaint()}
 async function wakeUp(wait){if(waking)return;waking=true;try{tvHomeKey();upFlow=true;if(!briefOn()){afterDay();return}await Promise.all([Promise.race([Promise.allSettled([runSync(),display.city?fetchWeather(true):0]),new Promise(r=>setTimeout(r,wait?14000:3500))]),new Promise(r=>setTimeout(r,wait))]);if(!document.hidden)startDay();else upFlow=false}finally{waking=false}}
-function put(node,html){if(node._h===html)return;node._h=html;const a=document.activeElement,k=node.contains(a)?a.dataset.k:null,all=k?[...node.querySelectorAll('.f')]:0,i=k?all.indexOf(a):0;node.innerHTML=html;if(k){const l=[...node.querySelectorAll('.f')];(l.find(x=>x.dataset.k===k)||l[Math.min(i,l.length-1)]||nav.querySelector('.on')).focus({preventScroll:true})}}
+// ---------- liquid glass ----------
+// Real glass bends what is behind it. Working that out on every frame is too much for a TV box, so it is worked out once per page
+// and wallpaper, and kept as one picture that each panel shows its own part of. Nothing extra happens while you move around.
+const GLASS='.gc,.sc,.pw,.br,.day,.mi,.card',glassAt={};let glassUrl='',glassBlob='',glassPix=null,glassWait=0,glassRun=0;
+const glassSoon=()=>{if(!glassWait)glassWait=setTimeout(()=>{glassWait=0;glassNow()},60)};
+const wallUrl=()=>/url\("?(.*?)"?\)/.exec(dashBackdrop.querySelector('.active')?.style.backgroundImage||'')?.[1]||'';
+function glassSpot(x){let l=0,t=0;for(let e=x;e&&e!==tv;e=e.offsetParent){l+=e.offsetLeft;t+=e.offsetTop}return [l,t,x.offsetWidth,x.offsetHeight]}
+function glassNow(){root.classList.toggle('glass',!!cfg.glass);if(!cfg.glass||document.hidden||locked())return;
+ const u=wallUrl();if(u!==glassUrl){glassUrl=u;glassPix=null;glassBase(u)}
+ const el=pgEl(page),spots=[];for(const x of el.querySelectorAll(GLASS)){const s=glassSpot(x);if(!s[2])continue;const at=-s[0]+'px '+-s[1]+'px';if(x._g!==at){x._g=at;x.style.setProperty('--gp',at)}s.push(parseFloat(getComputedStyle(x).borderTopLeftRadius)||0);spots.push(s)}
+ if(!glassPix||!spots.length)return;const key=glassUrl+'|'+spots.join(';'),was=glassAt[page];if(was?.key===key)return;const page0=page;glassAt[page]={key,url:was?.url};
+ clearTimeout(glassAt[page].t);glassAt[page].t=setTimeout(()=>{if(glassAt[page0].key===key&&glassPix)glassBend(spots,b=>{const o=glassAt[page0];if(!b||o.key!==key)return;const url=URL.createObjectURL(b),im=new Image();im.onload=()=>{if(glassAt[page0].key!==key)return URL.revokeObjectURL(url);el.style.setProperty('--ga',`url("${url}")`);const old=o.url;o.url=url;if(old)setTimeout(()=>URL.revokeObjectURL(old),1500)};im.src=url})},was?.url?20:300)}
+/** The wallpaper seen through frosted glass (deep) and through the clearer edge (soft), evened out so white text always reads. */
+function glassBase(u){const run=++glassRun;root.style.removeProperty('--gb');if(glassBlob)URL.revokeObjectURL(glassBlob);glassBlob='';for(const k in glassAt){pgEl(k).style.removeProperty('--ga');if(glassAt[k].url)URL.revokeObjectURL(glassAt[k].url);clearTimeout(glassAt[k].t);delete glassAt[k]}if(!u)return;
+ const im=new Image();im.crossOrigin='anonymous';im.onload=()=>{if(run!==glassRun)return;try{
+  const W=960,H=Math.round(W*innerHeight/innerWidth),look=(blur,sat)=>{const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d',{willReadFrequently:true}),k=Math.max(W/im.width,H/im.height)*1.06;x.filter=`blur(${blur}px) saturate(${sat})`;x.drawImage(im,(W-im.width*k)/2,(H-im.height*k)/2,im.width*k,im.height*k);return [c,x,x.getImageData(0,0,W,H)]};
+  const deep=look(17,1.7),soft=look(2.5,1.5),d=deep[2].data,l=[];for(let i=0;i<d.length;i+=388)l.push(d[i]*.299+d[i+1]*.587+d[i+2]*.114);l.sort((a,b)=>a-b);
+  const top=l[Math.floor(l.length*.96)]||1,k=Math.min(.95,88/top),up=14;for(const [,x,p] of [deep,soft]){const q=p.data;for(let i=0;i<q.length;i+=4){q[i]=q[i]*k+up;q[i+1]=q[i+1]*k+up;q[i+2]=q[i+2]*k+up+3;q[i+3]=255}x.putImageData(p,0,0)}
+  deep[0].toBlob(b=>{if(!b||run!==glassRun)return;glassBlob=URL.createObjectURL(b);root.style.setProperty('--gb',`url("${glassBlob}")`);glassPix={W,H,deep:deep[2],soft:soft[2].data};glassNow()},'image/jpeg',.86)}catch{}};
+ im.src=u.replace(/([?&]w=)\d+/,'$1800')}
+/** Bends the light in the rim of every panel, the way a thick rounded edge does. */
+function glassBend(spots,done){const {W,H,deep,soft}=glassPix,q=W/innerWidth,out=new ImageData(new Uint8ClampedArray(deep.data),W,H),o=out.data,D=deep.data;
+ for(const [l,t,w,h,rad] of spots){const x0=l*q,y0=t*q,hw=w*q/2,hh=h*q/2,cx=x0+hw,cy=y0+hh,r=Math.min(rad*q,hw,hh),B=Math.min(20*q,hh*.6),pull=Math.min(46*q,hh*1.2);
+  for(let y=Math.max(0,Math.floor(y0));y<Math.min(H,y0+2*hh);y++)for(let x=Math.max(0,Math.floor(x0));x<Math.min(W,x0+2*hw);x++){
+   const px=x+.5-cx,py=y+.5-cy,ax=Math.abs(px)-hw+r,ay=Math.abs(py)-hh+r;let dist,nx,ny;
+   if(ax>0&&ay>0){const m=Math.hypot(ax,ay);dist=r-m;nx=ax/m;ny=ay/m}else if(ax>ay){dist=r-ax;nx=1;ny=0}else{dist=r-ay;nx=0;ny=1}
+   if(dist>=B){if(ay<=0||ax<=0){if(ay<=0&&px<0)x=Math.max(x,Math.floor(cx+hw-B)-1)}continue}
+   const e=1-Math.max(0,dist)/B,s=pull*(1-Math.sqrt(Math.max(0,1-e*e))),sx=Math.max(0,Math.min(W-1,Math.round(x-(px<0?-nx:nx)*s))),sy=Math.max(0,Math.min(H-1,Math.round(y-(py<0?-ny:ny)*s))),j=(sy*W+sx)*4,i=(y*W+x)*4,m=Math.min(1,e*1.5),
+    lit=((px<0?-nx:nx)*-.6+(py<0?-ny:ny)*-.8),g=e*e*(lit>0?34*lit:16*-lit);
+   for(let c=0;c<3;c++)o[i+c]=(soft[j+c]*m+D[j+c]*(1-m))*(1+.18*e)+g}}
+ const c=document.createElement('canvas');c.width=W;c.height=H;c.getContext('2d').putImageData(out,0,0);c.toBlob(done,'image/jpeg',.9)}
+function put(node,html){if(node._h===html)return;node._h=html;glassSoon();const a=document.activeElement,k=node.contains(a)?a.dataset.k:null,all=k?[...node.querySelectorAll('.f')]:0,i=k?all.indexOf(a):0;node.innerHTML=html;if(k){const l=[...node.querySelectorAll('.f')];(l.find(x=>x.dataset.k===k)||l[Math.min(i,l.length-1)]||nav.querySelector('.on')).focus({preventScroll:true})}}
 // ---------- data ----------
 const APPS=[['netflix','com.netflix.ninja'],['hulu','com.hulu.livingroomplus'],['youtube','com.google.android.youtube.tv'],['appletv','com.apple.atve.androidtv.appletv'],['disney','com.disney.disneyplus'],['prime','com.amazon.amazonvideo.livingroom'],['peacock','com.peacocktv.peacockandroid'],['spotify','com.spotify.tv.android','Spotify']];
 let installed=[];const loadApps=()=>{try{installed=JSON.parse(T?T.apps():'[]')}catch{installed=[]}};loadApps();
@@ -190,19 +223,19 @@ Settings(){
  wall:()=>`<h1>Wallpaper</h1><p>Changes the background on this TV only.</p><div class="pbody shots">${dashPresets.filter(p=>p[2]).map(p=>`<button class="f shot ${selectedDash083()[0]===p[0]?'on':''}" data-k="w${p[0]}" data-wall="${p[0]}" style="background-image:url('${dashPhoto083(p).replace('w=2000','w=420')}')"><span>${esc(p[1])}</span></button>`).join('')}</div>`,
  city:()=>`<h1>Weather city</h1><p>${display.city?'Now showing '+esc(display.city.label):'Not set yet'}. Press OK on the box to type.</p><form class="pbody opts" id="cityTv"><input class="f" data-k="cin" data-cityin name="q" enterkeyhint="search" autocomplete="off" placeholder="Search for a city" value="${esc(lastQuery)}">${cities===null?'':cities==='busy'?'<p class="none">Searching…</p>':cities.length?cities.map((c,i)=>`<button type="button" class="f op" data-k="c${i}" data-citytv="${i}">${esc(c.label)}</button>`).join(''):'<p class="none">No matches. Check the spelling and your Wi-Fi.</p>'}</form>`,
 
- wake:()=>`<h1>Wake up</h1><p>Turns on the TV with your lights and an alarm. Keep your phone alarm on too, in case the power fails.</p>${helper()==='off'?macStep('The alarm'):''}<div class="pbody opts wide">${row('wake','Wake me up',cfg.wake?'On':'Off')}${cfg.wake?`${stepRow('wakeAt','Time')}${row('days','Days',label(DAYS,cfg.days))}${row('rise','Sunrise lights',cfg.rise?'On':'Off')}${helper()==='off'?'':row('alarm','Alarm sound',cfg.alarm?'On':'Off')+'<button class="f op" data-k="wtry" data-trywake>Test it: off now, back on in 1 minute</button>'}`:''}</div>`,
+ wake:()=>`<h1>Wake up</h1><p>Turns on the TV with your lights and an alarm. Keep your phone alarm on too, in case the power fails.</p>${helper()==='off'?macStep('The alarm'):''}<div class="pbody opts wide">${row('wake','Wake me up',cfg.wake?'On':'Off')}${cfg.wake?`${stepRow('wakeAt','Time')}${row('days','Days',label(DAYS,cfg.days))}${row('rise','Sunrise lights',cfg.rise?'On':'Off')}${helper()==='off'?'':row('alarm','Alarm sound',cfg.alarm?'On':'Off')+'<button class="f op" data-k="wtry" data-trywake>Test it: off now, back on in 1 minute</button>'}`:''}</div>${wakeDiary()}`,
  sleep:()=>{if(dimList)return dimView();const h=helper();return `<h1>Screen</h1><p>Sleep mode dims what you're watching, then turns the TV off.</p>${h==='off'?macStep('Sleep mode'):''}<div class="pbody opts wide">${h==='off'?'':`<button class="f op" data-k="sgo" data-sleepgo>${h==='sleeping'?'Stop Sleep mode':'Start Sleep mode'}</button>${row('mins','Turn the TV off after',label(MINS,cfg.mins))}${row('sleepAt','Start Sleep mode at',cfg.sleepAt?t12(cfg.sleepAt):'Never')}${row('match','Dim the TV with the lights',cfg.match?'On':'Off')}${cfg.match?row('dims','Brightness for each preset','›'):''}`}${row('idle','Screen saver',label(IDLES,idle))}${idleMin()?row('film','Screen saver shows',filmLine()):''}${h==='off'?'':row('heads','Calendar reminders',cfg.heads?'On':'Off')}</div>`},
  remote:remoteView,
- brief:()=>`<h1>Morning</h1><p>What happens once you're up.</p><div class="pbody opts wide">${row('wbrief','Read my briefing',briefOn()?'On':'Off')}${briefOn()?openRow('voice','Voice'):''}${row('leave','Leave-by countdown',label(LEAVE,cfg.leave))}${cfg.leave==='cal'?stepRow('travel','Travel time'):cfg.leave==='time'?stepRow('leaveAt','Leave by'):''}${row('music','Then play Spotify',cfg.music?'On':'Off')}${cfg.music?`<form id="listTv" class="lf"><input class="f" data-k="lin" data-listin enterkeyhint="done" autocomplete="off" spellcheck="false" placeholder="Playlist: paste a Spotify link" value="${esc(cfg.playlist?cfg.playlistName||'Playlist set':'')}"></form>`:''}</div>`,
+ brief:()=>`<h1>Morning</h1><p>What happens once you're up.</p><div class="pbody opts wide">${row('wbrief','Read my briefing',briefOn()?'On':'Off')}${briefOn()?openRow('voice','Voice'):''}${row('leave','Time to leave',label(LEAVE,cfg.leave))}${cfg.leave==='cal'?stepRow('travel','If an event has no address'):cfg.leave==='time'?stepRow('leaveAt','Leave by'):''}${row('music','Then play Spotify',cfg.music?'On':'Off')}${cfg.music?`<form id="listTv" class="lf"><input class="f" data-k="lin" data-listin enterkeyhint="done" autocomplete="off" spellcheck="false" placeholder="Playlist: paste a Spotify link" value="${esc(cfg.playlist?cfg.playlistName||'Playlist set':'')}"></form>`:''}</div>`,
  voice:()=>`<h1>Voice</h1><p>Press OK on a voice to hear it. The last one you pick is used for your briefing.</p><div class="pbody opts two">${voices===null?'<p class="none">Loading voices…</p>':voices.length?voices.slice(0,14).map((v,i)=>`<button class="f op ${v===voiceNow?'on':''}" data-k="v${i}" data-voice="${esc(v)}">Voice ${i+1}</button>`).join(''):'<p class="none">No voices found on this TV</p>'}</div>`,
  boot:()=>{const b=T?.startState?.()||'off';return `<h1>Open at startup</h1><p>${b==='on'?'Ready. Run the one-time step on your Mac to finish.':'Makes Home the first thing you see. Needs a one-time step on your Mac.'}</p><div class="pbody opts"><button class="f op ${b==='off'?'':'on'}" data-k="bon" data-boot="1">On</button><button class="f op ${b==='off'?'on':''}" data-k="boff" data-boot="0">Off</button></div>`},
  more:()=>{const l=installed.filter(a=>!APPS.some(x=>x[1]===a.pkg));return `<h1>Other TV apps</h1><p>Everything else installed on this TV.</p><div class="pbody more">${l.map(a=>appTile(a)).join('')||'<p class="none">No other apps</p>'}</div>`},
- tv:()=>{const u=ups(),go=u.app||u.pending,b=T?.startState?.()||'active';return `<h1>This TV</h1><p>${T?.updates?`Home ${esc(u.name||'')}. ${esc(u.note||(u.app?`Version ${u.appName} is ready.`:u.pending?'An update is ready.':'Updates by itself from GitHub.'))}`:'Wallpaper, weather, apps and Wi-Fi.'}</p><div class="pbody opts wide">${go?`<button class="f op" data-k="upd" data-upgo>${u.busy?'Working…':'Update now'}</button>`:''}${openRow('wall','Wallpaper')}${openRow('city','Weather city',display.city?.label.split(',')[0])}${openRow('more','Other TV apps')}${T?.bands?row('bars','Music bars',cfg.bars?barsAre||'Follow the sound':'Simple'):''}${b==='active'?'':openRow('boot','Open at startup')}${T?.updates&&!go?`<button class="f op" data-k="upd" data-uplook>${u.busy?'Checking…':'Check for updates'}</button>`:''}<button class="f op" data-k="sys" data-sys>Wi-Fi and TV settings</button><button class="f op" data-k="out" data-outtv>${confirmOut?'Press again to sign out':'Sign out of this TV'}</button></div>`},
+ tv:()=>{const u=ups(),go=u.app||u.pending,b=T?.startState?.()||'active';return `<h1>This TV</h1><p>${T?.updates?`Home ${esc(u.name||'')}. ${esc(u.note||(u.app?`Version ${u.appName} is ready.`:u.pending?'An update is ready.':'Updates by itself from GitHub.'))}`:'Wallpaper, weather, apps and Wi-Fi.'}</p><div class="pbody opts wide">${go?`<button class="f op" data-k="upd" data-upgo>${u.busy?'Working…':'Update now'}</button>`:''}${openRow('wall','Wallpaper')}${row('glass','Liquid glass',cfg.glass?'On':'Off')}${openRow('city','Weather city',display.city?.label.split(',')[0])}${openRow('more','Other TV apps')}${T?.bands?row('bars','Music bars',cfg.bars?barsAre||'Follow the sound':'Simple'):''}${b==='active'?'':openRow('boot','Open at startup')}${T?.updates&&!go?`<button class="f op" data-k="upd" data-uplook>${u.busy?'Checking…':'Check for updates'}</button>`:''}<button class="f op" data-k="sys" data-sys>Wi-Fi and TV settings</button><button class="f op" data-k="out" data-outtv>${confirmOut?'Press again to sign out':'Sign out of this TV'}</button></div>`},
 }[pane];
  put($('#sPane'),body())}};
 const idleMin=()=>{const v=localStorage.getItem('home-tv-idle');return v===null?5:+v};
 let queued=false;
-function paint(){applyDim();queued=false;if(locked()||document.hidden)return;draw[page]();if(inAmb)drawAmb();if(dayOn)drawDay();if(goBy)drawGo()}
+function paint(){applyDim();queued=false;if(locked()||document.hidden)return;draw[page]();glassSoon();if(inAmb)drawAmb();if(dayOn)drawDay();if(goBy)drawGo()}
 function repaint(){if(!queued){queued=true;requestAnimationFrame(paint)}}
 // The phone/iPad pages never draw on the TV; every data change lands here instead.
 render=repaint;paintLights098=repaint;const rw=refreshWeatherUI;refreshWeatherUI=function(){repaint()};updateFocus=()=>{};
@@ -211,7 +244,7 @@ showAmbient=()=>{};showBriefing110=()=>false;tickBriefing110=()=>{};
 document.querySelector('#view').replaceChildren();
 // ---------- moving between pages ----------
 function go(p,dir){if(p===page)return;const old=pgEl(page),nw=pgEl(p),i=PAGES.findIndex(x=>x[0]===page),j=PAGES.findIndex(x=>x[0]===p);page=p;confirmOut=false;closeRem();
- old.getAnimations().forEach(a=>a.cancel());old.classList.remove('on');draw[p]();nw.classList.add('on');
+ old.getAnimations().forEach(a=>a.cancel());old.classList.remove('on');draw[p]();nw.classList.add('on');glassNow();
  nav.querySelectorAll('.f').forEach(b=>b.classList.toggle('on',b.dataset.page===p));
  nw.animate([{opacity:0,transform:`translate3d(${j>i?36:-36}px,0,0)`},{opacity:1,transform:'none'}],{duration:260,easing:'cubic-bezier(.22,.9,.32,1)'})}
 const list=()=>locked()?[...document.querySelectorAll('[data-digit105]')]:[...pgEl(page).querySelectorAll('.f')].filter(x=>x.offsetWidth);
@@ -283,6 +316,7 @@ const vid=amb.querySelector('video'),fz=amb.querySelector('.fz'),fx=fz.getContex
 let shotI=0,shotSide=0,shotAt=0,corner=0,filmId=0,filmRuns=0,filmTry=0,filmTimer=0,filmBad=new Set(),films={};
 const askFilms=()=>{try{films=cfg.film&&T?.clips?JSON.parse(T.clips(FILM_IDS)):{}}catch{films={}}return films};
 const filmList=()=>{const ok=new Set(films.ready||[]);return FILMS[part()].filter(n=>ok.has(String(n))&&!filmBad.has(n))};
+const wakeDiary=()=>{const l=(T?.wakeLog?.()||'').split('\n').filter(Boolean);return l.length?`<p class="diary"><b>Last alarm</b>${l.slice(0,3).concat(l.length>6?['…']:[],l.slice(3).slice(-3)).map(x=>`<span>${esc(x)}</span>`).join('')}</p>`:''};
 const filmLine=()=>!cfg.film?'Photos':!T?.clips?'Videos, needs the update':(askFilms().ready||[]).length>=films.want?'Videos':films.problem==='space'?'Photos, TV storage is full':`Videos, ${(films.ready||[]).length} of ${films.want} saved`;
 const moveClock=()=>{const n=amb.querySelector('.info');n.classList.add('off');setTimeout(()=>{n.dataset.at=corner++%3;n.classList.remove('off')},900);const g=6;song2.style.marginTop=[0,g,2][corner%3]+'px';song2.style.marginLeft=[0,-g,g][corner%3]+'px'};
 /** The last frame is held over the video while the next one opens, then dissolves. Only one video ever plays at a time. */
@@ -306,33 +340,41 @@ function drawAmb(){const w=wxNow(),n=upcoming(1)[0],t=new Date(),soon=n&&n.when=
  amb.querySelector('.t').textContent=clockText();amb.querySelector('.d').textContent=[dateText(),w?.current?Math.round(w.current.temperature_2m)+'°':''].filter(Boolean).join('   ');amb.querySelector('.n').textContent=soon?n.title+', '+t12(n.time):'';amb.dataset.part=part()}
 setInterval(()=>{if(!inAmb||document.hidden)return;if(amb.classList.contains('film')?vid.paused&&Date.now()-shotAt>15000:Date.now()-shotAt>(askFilms().ready?.length&&filmList().length?20000:180000))nextShot()},5000);
 function startAmb(){if(inAmb||goBy||locked())return;inAmb=true;filmBad.clear();closeCtl();listen();T?.resting?.();drawAmb();root.classList.add('tvamb');nextShot()}
-function stopAmb(){inAmb=false;endFilm();filmId=0;root.classList.remove('tvamb');repaint()}
+function stopAmb(){inAmb=false;filmTry++;clearTimeout(filmTimer);vid.onplaying=vid.onerror=null;vid.pause();filmId=0;setTimeout(()=>{if(!inAmb)endFilm()},1200);root.classList.remove('tvamb');repaint()}
 // The menu pill doubles as a notch. It opens for a new song, a light change, an event, Sleep mode or time to leave, then settles around the menu.
 const svg=x=>`<span class="icon"><svg viewBox="0 0 24 24">${x}</svg></span>`,CLOCK='<circle cx="12" cy="12" r="8.2"/><path d="M12 7.4V12l3.1 1.9"/>';
-const isle=el(`<div id="tvIsle"><span class="ig"></span><span class="ic">${icon('volume')}<img alt=""><svg class="rg" viewBox="0 0 44 44"><circle cx="22" cy="22" r="20.6"/><circle class="v" pathLength="100" cx="22" cy="22" r="20.6"/></svg></span><span class="in"></span><span class="it"><b></b><small></small></span><span class="ib"><canvas width="102" height="84"></canvas></span><span class="ir"></span><span class="im"><button data-m="prev" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M19 6v12l-9-6zM6 6h2.6v12H6z"/></svg></button><button data-m="toggle" aria-label="Play or pause"><svg viewBox="0 0 24 24"><path class="pa" d="M7 5h3.6v14H7zM13.4 5H17v14h-3.6z"/><path class="pl" d="M8 5v14l11-7z"/></svg></button><button data-m="next" aria-label="Skip"><svg viewBox="0 0 24 24"><path d="M5 6v12l9-6zM15.4 6H18v12h-2.6z"/></svg></button></span></div>`);nav.append(isle);
+const isle=el(`<div id="tvIsle"><span class="ig"></span><span class="ic">${icon('volume')}<img alt=""><svg class="rg" viewBox="0 0 44 44"><circle cx="22" cy="22" r="20.6"/><circle class="v" pathLength="100" cx="22" cy="22" r="20.6"/></svg></span><span class="in"></span><span class="it"><b></b><small></small></span><span class="ib"><canvas width="102" height="84"></canvas></span><span class="ir"></span><span class="im"><button data-m="prev" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M19 6v12l-9-6zM6 6h2.6v12H6z"/></svg></button><button data-m="toggle" aria-label="Play or pause"><svg viewBox="0 0 24 24"><path class="pa" d="M7 5h3.6v14H7zM13.4 5H17v14h-3.6z"/><path class="pl" d="M8 5v14l11-7z"/></svg></button><button data-m="next" aria-label="Skip"><svg viewBox="0 0 24 24"><path d="M5 6v12l9-6zM15.4 6H18v12h-2.6z"/></svg></button></span><button class="ix">Dismiss</button></div>`);nav.append(isle);
 const iq=x=>isle.querySelector(x),heard=()=>{try{return JSON.parse(T?.playing?.()||'{}')}catch{return {}}};
 const showing=()=>!document.hidden&&!inAmb&&!dayOn&&!goBy&&!locked()&&!root.classList.contains('tvclock');
-const PRI={song:1,lights:2,sleep:3,ctl:4,event:5,leave:6};
-let np=null,npGone=0,isleSong='',isleArt='',isleTimer=0,open=null,leaveT=0,leaveSaid=99,lastPos=0,told2=null,holdOn=0,barsAre='',leaveWhy='';
+const PRI={song:1,lights:2,sleep:3,ctl:4,event:5,leave:6,trip:7};
+let np=null,npGone=0,isleSong='',isleArt='',isleTimer=0,open=null,leaveT=0,leaveSaid=99,lastPos=0,told2=null,holdOn=0,barsAre='',trip=null,tripShown=false;const inPill=()=>open?.kind==='ctl'||open?.kind==='trip';
 let barColor='#fff';const barTint=c=>{barColor=c;isle.style.setProperty('--bar',c)};
-const leaveMin=()=>leaveT?Math.max(0,Math.ceil((leaveT-Date.now())/6e4)):null;
+const leaveMin=()=>leaveT?Math.max(0,Math.ceil((leaveT-Date.now())/6e4)):null,leaveText=m=>!m?'Time to go':'Leave in '+(m<60?m+' min':Math.floor(m/60)+' hr'+(m%60?' '+m%60+' min':''));
+const tripText=()=>!trip?.why?'':trip.why+(trip.mapped?` · ${trip.mins} min drive`:'');
 /** Puts the pill in the shape that fits what is going on. */
-function pose(){const k=open?.kind,mins=leaveMin(),lv=mins!==null&&(k==='leave'||mins<=(np?30:59))?mins:null,cov=!!np&&(k==='ctl'||k==='song'||!open&&lv===null),bdg=!cov&&(!!open||lv!==null),c=nav.classList;
- c.toggle('song',!!np||lv!==null);c.toggle('big',!!open);c.toggle('ctl',k==='ctl');c.toggle('cov',cov);c.toggle('bdg',bdg);c.toggle('bars',cov&&k!=='ctl');c.toggle('mins',bdg&&!open&&lv<60);c.toggle('still',!!npGone);c.toggle('late',lv!==null&&lv<=10&&(!open||k==='leave'));
- if(lv!==null){iq('.ir').textContent=lv?lv+'m':'Now';if(!open||k==='leave')badge(svg(CLOCK),lv>10?'#3a3f55':lv?'#c96a12':'#d70015')}}
+function pose(){const k=open?.kind,mins=leaveMin(),lv=mins!==null&&(k==='leave'||k==='trip'||!np||mins<=60)?mins:null,cov=!!np&&(k==='ctl'||k==='song'||!open&&lv===null),bdg=!cov&&(!!open||lv!==null),c=nav.classList;
+ c.toggle('song',!!np||lv!==null);c.toggle('big',!!open);c.toggle('ctl',k==='ctl');c.toggle('trip',k==='trip');tripShown=lv!==null;c.toggle('cov',cov);c.toggle('bdg',bdg);c.toggle('bars',cov&&k!=='ctl');c.toggle('mins',bdg&&!open);c.toggle('still',!!npGone);c.toggle('late',lv!==null&&lv<=10&&(!open||k==='leave'||k==='trip'));
+ if(lv!==null){const h=Math.floor(lv/60),w=!lv?'Now':h?`<span>${h}h</span><span>${lv%60}m</span>`:lv+'m',ir=iq('.ir');if(ir._h!==w){ir._h=w;ir.innerHTML=w}ir.classList.toggle('two',h>0);if(!open||k==='leave'||k==='trip')badge(svg(CLOCK),lv>10?'#3a3f55':lv?'#c96a12':'#d70015')}}
 function badge(ic,color){const n=iq('.in');if(n._h!==ic){n._h=ic;n.innerHTML=ic}n.style.background=color;const h=/^#(..)(..)(..)$/.exec(color)?.slice(1).map(x=>parseInt(x,16));n.style.color=h&&h[0]*.299+h[1]*.587+h[2]*.114>165?'#14161f':'#fff'}
 function shut(){clearTimeout(isleTimer);open=null;pose()}
-const shrink=()=>{if(open&&open.kind!=='ctl'&&(open.kind==='song'||Date.now()-open.at>1500))shut()};
+const shrink=()=>{if(open&&!inPill()&&(open.kind==='song'||Date.now()-open.at>1500))shut()};
 /** Opens the pill. The more urgent notice wins, and it waits while the menu is being used. */
-function openIsle(kind,title,sub,ms){if(!showing()||open&&PRI[open.kind]>PRI[kind]||kind!=='ctl'&&nav.contains(document.activeElement)&&now()-lastT<4000)return false;
- if(open?.kind==='ctl'&&kind!=='ctl')nav.querySelector('.on').focus({preventScroll:true});
- open={kind,at:Date.now()};iq('b').textContent=title;iq('small').textContent=sub||'';isle.classList.toggle('one',!sub);clearTimeout(isleTimer);isleTimer=setTimeout(kind==='ctl'?()=>closeCtl(true):shut,ms);pose();return true}
+function openIsle(kind,title,sub,ms){if(!showing()||open&&PRI[open.kind]>PRI[kind]||kind!=='ctl'&&kind!=='trip'&&nav.contains(document.activeElement)&&now()-lastT<4000)return false;
+ if(inPill()&&open.kind!==kind)nav.querySelector('.on').focus({preventScroll:true});
+ open={kind,at:Date.now()};iq('b').textContent=title;iq('small').textContent=sub||'';isle.classList.toggle('one',!sub);clearTimeout(isleTimer);isleTimer=setTimeout(kind==='ctl'||kind==='trip'?()=>closeCtl(true):shut,ms);pose();return true}
 window.tvNote=(kind,title,sub,color,ic,tries=0)=>{if(open?.kind==='ctl'&&PRI[kind]>PRI.ctl&&Date.now()-open.at<6000||!openIsle(kind,title,sub,kind==='event'?9000:kind==='leave'?7000:kind==='lights'?2600:4200)){
   if(kind==='event'&&!showing()){T?.headsUp?.(title,sub,color);return false}if(PRI[kind]>=PRI.event&&tries<20)setTimeout(()=>tvNote(kind,title,sub,color,ic,tries+1),1500);return false}
  if(kind!=='leave')badge(ic||(kind==='sleep'?icon('moon'):svg(CLOCK)),color||'#5e5ce6');return true};
 // Music controls: left from Home in the menu.
 function openCtl(){if(!np||!T?.control)return false;if(!openIsle('ctl',np.title,np.artist,10000))return false;iq('[data-m=toggle]').focus({preventScroll:true});return true}
-function closeCtl(){const was=open?.kind==='ctl';shut();if(was)nav.querySelector('.on').focus({preventScroll:true})}
+// The countdown: left from Home in the menu, then OK puts it away for that event only.
+function openTrip(){if(!tripShown||!trip||!openIsle('trip',leaveText(leaveMin()),tripText(),10000))return false;iq('.ix').focus({preventScroll:true});return true}
+function skipTrip(){if(!trip)return;if(trip.key){skipped=[...skipped,trip.key].slice(-40);try{localStorage.setItem('tv-skip-v1',JSON.stringify(skipped))}catch{}}T?.leaveBy?.(0);trip=null;leaveT=0;closeCtl();findTrip()}
+function tripKey(k){clearTimeout(isleTimer);isleTimer=setTimeout(()=>closeCtl(true),10000);if(k==='ok')skipTrip();else if(k==='left'){if(np&&T?.control){closeCtl();openCtl()}}else{closeCtl(true);if(k==='down')move('down')}}
+/** Keeps the next trip current, here and in the corner over other apps. Runs with the TV on another app too. */
+function findTrip(){const was=trip?.key+'|'+leaveT;if(cfg.leave==='cal'){trip=locked()?null:trips().find(x=>x.t>Date.now()-3e5)||null;leaveT=trip?.t||0;T?.leaveBy?.(leaveT)}else{leaveT=T?.leaving?.()||0;trip=leaveT?{t:leaveT,why:'',mins:0,key:''}:null}
+ if(was!==trip?.key+'|'+leaveT){leaveSaid=99;if(open?.kind==='trip')closeCtl(true)}else if(open?.kind==='trip'){iq('b').textContent=leaveText(leaveMin());iq('small').textContent=tripText()}}
+function closeCtl(){const was=inPill();shut();if(was)nav.querySelector('.on').focus({preventScroll:true})}
 function ctlKey(k){clearTimeout(isleTimer);isleTimer=setTimeout(()=>closeCtl(true),10000);const l=[...isle.querySelectorAll('.im button')],i=l.indexOf(document.activeElement);
  if(k==='left')l[Math.max(0,i-1)].focus({preventScroll:true});else if(k==='right'){if(i<2)l[i+1].focus({preventScroll:true});else closeCtl(true)}
  else if(k==='down'){closeCtl(true);move('down')}
@@ -356,7 +398,7 @@ function drawIsle(){if(!np){isleSong=isleArt='';if(open?.kind==='ctl')closeCtl(t
  if(s!==isleSong){const first=!isleSong;isleSong=s;if(open?.kind==='ctl'){iq('b').textContent=np.title;iq('small').textContent=np.artist}else if(!npGone||first)openIsle('song',np.title,np.artist,4200)}}
 function listen(){const on=showing();if(told2!==on){told2=on;T?.notch?.(on)}if(document.hidden||locked()||root.classList.contains('tvclock'))return;
  if(T?.playing&&Date.now()>=holdOn){const x=heard();if(x.title&&!x.paused){np=x;npGone=0}else if(np){if(x.title)np=x;if(!npGone)npGone=Date.now();if(open?.kind!=='ctl'&&Date.now()-npGone>(x.paused?600000:6000))np=null}drawIsle()}
- const t=T?.leaving?.()||0;if(t!==leaveT){leaveT=t;leaveSaid=99;const l=leaveInfo();leaveWhy=t&&l&&Math.abs(l.t-t)<6e4?l.why:''}const m=leaveMin();if(m!==null){const mark=m>10?60:m>5?10:m>0?5:0;if(mark<leaveSaid&&showing()){const w=leaveWhy;if(tvNote('leave',m?`Leave in ${m<60?m+' min':Math.floor(m/60)+' hr '+m%60+' min'}`:'Time to go',w?'For '+w:'','','',20))leaveSaid=mark}}pose();drawSong2()}
+ findTrip();const m=leaveMin();if(m!==null){const mark=m>10?60:m>5?10:m>0?5:0;if(mark<leaveSaid&&showing()){if(tvNote('leave',leaveText(m),tripText(),'','',20))leaveSaid=mark}}pose();drawSong2()}
 setInterval(listen,2000);
 // The bars follow the real sound: six parts of the song, tallest in the middle, gliding on every frame with round ends.
 // If the TV can't hear the song they sway by themselves, and if it can't keep up they draw less often.
@@ -429,8 +471,8 @@ window.tvKey=function(k){shrink();const t=now();if(k===lastK&&t-lastT<70)return;
  if(goBy)return stopGo();
  if(dayOn)return stopDay();
  if(inAmb){stopAmb();morning();return}
- if(open?.kind==='ctl')return ctlKey(k);
- if(k==='left'&&document.activeElement?.dataset.k==='navHome'&&openCtl())return;
+ if(open?.kind==='ctl')return ctlKey(k);if(open?.kind==='trip')return tripKey(k);
+ if(k==='left'&&document.activeElement?.dataset.k==='navHome'&&(openTrip()||openCtl()))return;
  if(k==='ok')return ok();
  if((k==='left'||k==='right')&&'slide'in(document.activeElement?.dataset||{}))return slide(k);
  if((k==='left'||k==='right')&&'muse'in(document.activeElement?.dataset||{})&&musicState().on)return museStep(k);
@@ -441,7 +483,7 @@ window.tvBack=function(){idleAt=Date.now();lastActivity=idleAt;
  if(dayOn){stopDay();return true}
  if(inAmb){stopAmb();return true}
  if(locked()){const i=document.getElementById('pinInput105');if(!i.value)return false;document.querySelector('[data-digit105=back]').click();return true}
- if(open?.kind==='ctl'){closeCtl(true);return true}
+ if(inPill()){closeCtl(true);return true}
  const x=document.activeElement;
  if(page==='Settings'&&pane==='sleep'&&dimList){showDim(false);return true}
  if(page==='Settings'&&UP[pane]){upPane();return true}
