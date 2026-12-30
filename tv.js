@@ -144,7 +144,7 @@ async function wakeUp(wait){if(waking)return;waking=true;try{tvHomeKey();upFlow=
 // Real glass bends what is behind it. Each page's panels are drawn once, together with the wallpaper, into a single solid picture that sits under the page,
 // a panel at a time while the TV is resting. Moving around never redraws it: the graphics chip just keeps showing it.
 const GLASS='.gc,.sc,.pw,.br,.day,.mi,.card',glassAt={};let glassUrl=null,glassBlob='',glassPix=null,glassWait=0,glassRun=0,glassJobs=[],glassBusy=false;
-const panes=el('<div id="tvGlass">'+PAGES.map(x=>`<img data-g="${x[0]}" alt="">`).join('')+'</div>');tv.prepend(panes);
+const panes=el('<div id="tvGlass">'+PAGES.map(x=>`<img data-g="${x[0]}" alt="">`).join('')+'<img class="plain" alt=""></div>');tv.prepend(panes);
 const GX=Math.round(innerWidth*Math.min(1.5,Math.max(1,devicePixelRatio||1))),GY=Math.round(GX*innerHeight/innerWidth);
 const paneOf=p=>panes.querySelector(`[data-g=${p}]`),rest=f=>window.requestIdleCallback?requestIdleCallback(f,{timeout:400}):setTimeout(f,16);
 const glassSoon=()=>{if(!glassWait)glassWait=setTimeout(()=>{glassWait=0;rest(()=>glassCheck(page))},320)};
@@ -159,12 +159,13 @@ function glassCheck(p){if(!cfg.glass||document.hidden||locked())return glassShow
  if(away)e.classList.remove('gm')}
 function glassWork(){if(glassBusy||!glassJobs.length)return;glassBusy=true;rest(()=>{glassBusy=false;const t=performance.now();while(glassJobs.length&&performance.now()-t<7)glassJobs.shift().f();glassWork()})}
 /** The wallpaper seen through frosted glass (deep) and through the clearer edge (soft), evened out so white text always reads. */
-function glassBase(u){const run=++glassRun;glassPix=null;glassJobs=[];root.style.removeProperty('--gb');if(glassBlob)URL.revokeObjectURL(glassBlob);glassBlob='';for(const x of PAGES){delete glassAt[x[0]];pgEl(x[0]).classList.remove('gz');paneOf(x[0]).classList.remove('on','in')}glassShow();if(!u)return;
+function glassBase(u){const run=++glassRun;glassPix=null;glassJobs=[];root.style.removeProperty('--gb');if(glassBlob)URL.revokeObjectURL(glassBlob);glassBlob='';for(const x of PAGES){delete glassAt[x[0]];pgEl(x[0]).classList.remove('gz');paneOf(x[0]).classList.remove('on','in')}panes.lastChild.classList.remove('in');glassShow();if(!u)return;
  const im=new Image();im.crossOrigin='anonymous';im.onload=async()=>{const turn=()=>new Promise(f=>rest(f));await turn();if(run!==glassRun)return;try{
   const W=640,H=360,look=(blur,sat)=>{const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d',{willReadFrequently:true}),k=Math.max(W/im.width,H/im.height)*1.06;x.filter=`blur(${blur}px) saturate(${sat})`;x.drawImage(im,(W-im.width*k)/2,(H-im.height*k)/2,im.width*k,im.height*k);return [c,x,x.getImageData(0,0,W,H)]};
   const deep=look(11,1.7);await turn();const soft=look(1.6,1.5);await turn();if(run!==glassRun)return;const d=deep[2].data,l=[];for(let i=0;i<d.length;i+=388)l.push(d[i]*.299+d[i+1]*.587+d[i+2]*.114);l.sort((a,b)=>a-b);
   const top=l[Math.floor(l.length*.96)]||1,k=Math.min(.95,88/top),up=22,lut=new Uint8ClampedArray(256).map((_,i)=>i*k+up);for(const [,x,q] of [deep,soft]){const a=q.data;for(let i=0;i<a.length;i+=4){a[i]=lut[a[i]];a[i+1]=lut[a[i+1]];a[i+2]=lut[a[i+2]]+2;a[i+3]=255}x.putImageData(q,0,0);await turn()}if(run!==glassRun)return;
   const back=document.createElement('canvas');back.width=GX;back.height=GY;{const x=back.getContext('2d'),k=Math.max(GX/im.width,GY/im.height);x.imageSmoothingQuality='high';x.drawImage(im,(GX-im.width*k)/2,(GY-im.height*k)/2,im.width*k,im.height*k);const v=x.createLinearGradient(0,0,GX,0);v.addColorStop(0,'#070912c7');v.addColorStop(.48,'#07091273');v.addColorStop(1,'#0709128c');x.fillStyle=v;x.fillRect(0,0,GX,GY)}await turn();if(run!==glassRun)return;
+  back.toBlob(async b=>{if(!b||run!==glassRun)return;const im=panes.lastChild,was=im.src;im.src=URL.createObjectURL(b);try{await im.decode()}catch{}if(was)URL.revokeObjectURL(was);if(run===glassRun)im.classList.add('in')},'image/jpeg',.92);
   glassPix={W,H,back,pic:deep[0],deep:d,soft:soft[2].data};deep[0].toBlob(b=>{if(b&&run===glassRun){glassBlob=URL.createObjectURL(b);root.style.setProperty('--gb',`url("${glassBlob}")`)}},'image/jpeg',.88);
   glassCheck(page);PAGES.filter(x=>x[0]!==page).forEach((x,i)=>setTimeout(()=>rest(()=>{if(run===glassRun&&x[0]!==page)glassCheck(x[0])}),500+i*350))}catch{}};
  im.src=u.replace(/([?&]w=)\d+/,'$11920')}
@@ -254,8 +255,10 @@ showAmbient=()=>{};showBriefing110=()=>false;tickBriefing110=()=>{};
 document.querySelector('#view').replaceChildren();
 // ---------- moving between pages ----------
 function go(p,dir){if(p===page)return;const old=pgEl(page),nw=pgEl(p),i=PAGES.findIndex(x=>x[0]===page),j=PAGES.findIndex(x=>x[0]===p);page=p;confirmOut=false;closeRem();
- old.getAnimations().forEach(a=>a.cancel());old.classList.remove('on');draw[p]();nw.classList.add('on');glassShow();glassSoon();
+ old.getAnimations().forEach(a=>a.cancel());old.classList.remove('on');draw[p]();nw.classList.add('on');for(const c of panes.children)c.getAnimations().forEach(a=>a.cancel());glassShow();glassSoon();
  nav.querySelectorAll('.f').forEach(b=>b.classList.toggle('on',b.dataset.page===p));
+ // With glass, the panels and what's on them fade in together over the plain wallpaper. Without it, the whole page slides as one.
+ if(root.classList.contains('baked')){const t={duration:180,easing:'ease-out'},f=[{opacity:0},{opacity:1}];nw.animate(f,t);if(panes.lastChild.classList.contains('in'))paneOf(p).animate(f,t);return}
  nw.animate([{opacity:0,transform:`translate3d(${j>i?36:-36}px,0,0)`},{opacity:1,transform:'none'}],{duration:260,easing:'cubic-bezier(.22,.9,.32,1)'});}
 const list=()=>locked()?[...document.querySelectorAll('[data-digit105]')]:[...pgEl(page).querySelectorAll('.f')].filter(x=>x.offsetWidth);
 function focus(x){if(!x)return;x.focus({preventScroll:true});const b=x.closest('.pbody');if(b){const r=x.getBoundingClientRect(),q=b.getBoundingClientRect(),pad=x.classList.contains('app')?44:14;if(r.bottom+pad>q.bottom)b.scrollTop+=r.bottom+pad-q.bottom;else if(r.top-14<q.top)b.scrollTop-=q.top-r.top+14}
