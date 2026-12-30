@@ -74,7 +74,7 @@ const stepRow=(k,name)=>`<button class="f op row" data-k="${k}" data-step="${k}"
 function step(dir){const k=document.activeElement.dataset.step,n=dir==='right'?5:-5;cfg[k]=k==='travel'?Math.max(0,Math.min(120,cfg.travel+n)):hhmm(mins(cfg[k])+n);document.activeElement.querySelector('em').textContent=stepText(k);clearTimeout(stepT);stepT=setTimeout(saveCfg,500)}
 const rows={
  wake(){cfg.wake=!cfg.wake;saveCfg()},days(){cfg.days=cycle(DAYS.map(x=>x[0]),cfg.days);saveCfg()},rise(){cfg.rise=cfg.rise?0:20;saveCfg()},idle(){localStorage.setItem('home-tv-idle',cycle(IDLES.map(x=>x[0]),idleMin()));repaint()},alarm(){cfg.alarm=!cfg.alarm;saveCfg()},leave(){cfg.leave=cycle(LEAVE.map(x=>x[0]),cfg.leave);saveCfg()},music(){cfg.music=!cfg.music;saveCfg()},wbrief(){localStorage.setItem('home-tv-brief',briefOn()?'0':'1');repaint()},
- glass(){cfg.glass=!cfg.glass;saveCfg()},bars(){cfg.bars=!cfg.bars;saveCfg()},film(){cfg.film=!cfg.film;saveCfg();askFilms()},heads(){cfg.heads=!cfg.heads;saveCfg()},match(){cfg.match=!cfg.match;saveCfg();applyDim()},dims(){showDim(true)},mins(){cfg.mins=cycle(MINS.map(x=>x[0]),cfg.mins);saveCfg()},sleepAt(){cfg.sleepAt=cycle(NIGHT,cfg.sleepAt);saveCfg()},
+ glass(){cfg.glass=!cfg.glass;saveCfg();glassShow();glassSoon()},bars(){cfg.bars=!cfg.bars;saveCfg()},film(){cfg.film=!cfg.film;saveCfg();askFilms()},heads(){cfg.heads=!cfg.heads;saveCfg()},match(){cfg.match=!cfg.match;saveCfg();applyDim()},dims(){showDim(true)},mins(){cfg.mins=cycle(MINS.map(x=>x[0]),cfg.mins);saveCfg()},sleepAt(){cfg.sleepAt=cycle(NIGHT,cfg.sleepAt);saveCfg()},
  rtap(){showRem({v:'pick',id:rem.id,how:'tap'})},rhold(){showRem({v:'pick',id:rem.id,how:'hold'})}};
 // Music lights: the app listens to the TV and drives the bulbs itself, so this only starts, stops and describes it.
 const MUSE=['Gentle','Normal','Strong'];
@@ -141,36 +141,43 @@ function startGo(l){goBy=l;drawGo();root.classList.add('tvday');clearInterval(go
 function stopGo(){if(!goBy)return;goBy=null;clearInterval(goTimer);root.classList.remove('tvday');idleAt=Date.now();repaint()}
 async function wakeUp(wait){if(waking)return;waking=true;try{tvHomeKey();upFlow=true;if(!briefOn()){afterDay();return}await Promise.all([Promise.race([Promise.allSettled([runSync(),display.city?fetchWeather(true):0]),new Promise(r=>setTimeout(r,wait?14000:3500))]),new Promise(r=>setTimeout(r,wait))]);if(!document.hidden)startDay();else upFlow=false}finally{waking=false}}
 // ---------- liquid glass ----------
-// Real glass bends what is behind it. Working that out on every frame is too much for a TV box, so it is worked out once per page
-// and wallpaper, and kept as one picture that each panel shows its own part of. Nothing extra happens while you move around.
-const GLASS='.gc,.sc,.pw,.br,.day,.mi,.card',glassAt={};let glassUrl='',glassBlob='',glassPix=null,glassWait=0,glassRun=0;
-const glassSoon=()=>{if(!glassWait)glassWait=setTimeout(()=>{glassWait=0;glassNow()},60)};
+// Real glass bends what is behind it. Each page's panels are drawn once into a single still picture that sits under the page,
+// a panel at a time while the TV is resting. Moving around never redraws it: the graphics chip just keeps showing it.
+const GLASS='.gc,.sc,.pw,.br,.day,.mi,.card',glassAt={};let glassUrl=null,glassBlob='',glassPix=null,glassWait=0,glassRun=0,glassJobs=[],glassBusy=false;
+const panes=el('<div id="tvGlass">'+PAGES.map(x=>`<img data-g="${x[0]}" alt="">`).join('')+'</div>');tv.prepend(panes);
+const paneOf=p=>panes.querySelector(`[data-g=${p}]`),rest=f=>window.requestIdleCallback?requestIdleCallback(f,{timeout:400}):setTimeout(f,16);
+const glassSoon=()=>{if(!glassWait)glassWait=setTimeout(()=>{glassWait=0;rest(()=>glassCheck(page))},320)};
 const wallUrl=()=>/url\("?(.*?)"?\)/.exec(dashBackdrop.querySelector('.active')?.style.backgroundImage||'')?.[1]||'';
-function glassSpot(x){let l=0,t=0;for(let e=x;e&&e!==tv;e=e.offsetParent){l+=e.offsetLeft;t+=e.offsetTop}return [l,t,x.offsetWidth,x.offsetHeight]}
-function glassNow(){root.classList.toggle('glass',!!cfg.glass);if(!cfg.glass||document.hidden||locked())return;
- const u=wallUrl();if(u!==glassUrl){glassUrl=u;glassPix=null;glassBase(u)}
- const el=pgEl(page),spots=[];for(const x of el.querySelectorAll(GLASS)){const s=glassSpot(x);if(!s[2])continue;const at=-s[0]+'px '+-s[1]+'px';if(x._g!==at){x._g=at;x.style.setProperty('--gp',at)}s.push(parseFloat(getComputedStyle(x).borderTopLeftRadius)||0);spots.push(s)}
- if(!glassPix||!spots.length)return;const key=glassUrl+'|'+spots.join(';'),was=glassAt[page];if(was?.key===key)return;const page0=page;glassAt[page]={key,url:was?.url};
- clearTimeout(glassAt[page].t);glassAt[page].t=setTimeout(()=>{if(glassAt[page0].key===key&&glassPix)glassBend(spots,b=>{const o=glassAt[page0];if(!b||o.key!==key)return;const url=URL.createObjectURL(b),im=new Image();im.onload=()=>{if(glassAt[page0].key!==key)return URL.revokeObjectURL(url);el.style.setProperty('--ga',`url("${url}")`);const old=o.url;o.url=url;if(old)setTimeout(()=>URL.revokeObjectURL(old),1500)};im.src=url})},was?.url?20:300)}
+new MutationObserver(glassSoon).observe(dashBackdrop,{subtree:true,attributes:true,attributeFilter:['class','style']});
+function glassShow(){const on=cfg.glass&&!locked();root.classList.toggle('glass',on);for(const c of panes.children)c.classList.toggle('on',on&&c.dataset.g===page&&pgEl(page).classList.contains('gz'))}
+/** Redraws a page's glass only if its panels moved or the wallpaper changed. */
+function glassCheck(p){if(!cfg.glass||document.hidden||locked())return glassShow();glassShow();const u=wallUrl();if(u!==glassUrl){glassUrl=u;glassBase(u);return}if(!glassPix)return;
+ const e=pgEl(p),away=p!==page;if(away){draw[p]();e.classList.add('gm')}const spots=[];for(const x of e.querySelectorAll(GLASS)){let l=0,t=0;for(let q=x;q&&q!==tv;q=q.offsetParent){l+=q.offsetLeft;t+=q.offsetTop}if(x.offsetWidth)spots.push([l,t,x.offsetWidth,x.offsetHeight,x])}
+ const key=glassUrl+spots.map(s=>s.slice(0,4)).join(';');if(glassAt[p]!==key&&spots.length){for(const s of spots)s[4]=parseFloat(getComputedStyle(s[4]).borderTopLeftRadius)||0;glassAt[p]=key;e.classList.remove('gz');glassShow();const c=document.createElement('canvas');c.width=1280;c.height=720;
+  glassJobs=glassJobs.filter(j=>j.p!==p);const run=glassRun,add=f=>glassJobs[p===page?'unshift':'push']({p,f});const all=spots.map(s=>()=>glassPanel(c,s)).concat(()=>c.toBlob(async b=>{const ok=()=>b&&run===glassRun&&glassAt[p]===key;if(!ok())return;const im=paneOf(p),was=im.src,url=URL.createObjectURL(b);im.src=url;try{await im.decode()}catch{}if(was)URL.revokeObjectURL(was);if(ok()){e.classList.add('gz');glassShow()}},'image/webp',.93));p===page?all.reverse().forEach(add):all.forEach(add);glassWork()}
+ if(away)e.classList.remove('gm')}
+function glassWork(){if(glassBusy||!glassJobs.length)return;glassBusy=true;rest(()=>{glassBusy=false;const t=performance.now();while(glassJobs.length&&performance.now()-t<7)glassJobs.shift().f();glassWork()})}
 /** The wallpaper seen through frosted glass (deep) and through the clearer edge (soft), evened out so white text always reads. */
-function glassBase(u){const run=++glassRun;root.style.removeProperty('--gb');if(glassBlob)URL.revokeObjectURL(glassBlob);glassBlob='';for(const k in glassAt){pgEl(k).style.removeProperty('--ga');if(glassAt[k].url)URL.revokeObjectURL(glassAt[k].url);clearTimeout(glassAt[k].t);delete glassAt[k]}if(!u)return;
- const im=new Image();im.crossOrigin='anonymous';im.onload=()=>{if(run!==glassRun)return;try{
-  const W=960,H=Math.round(W*innerHeight/innerWidth),look=(blur,sat)=>{const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d',{willReadFrequently:true}),k=Math.max(W/im.width,H/im.height)*1.06;x.filter=`blur(${blur}px) saturate(${sat})`;x.drawImage(im,(W-im.width*k)/2,(H-im.height*k)/2,im.width*k,im.height*k);return [c,x,x.getImageData(0,0,W,H)]};
-  const deep=look(17,1.7),soft=look(2.5,1.5),d=deep[2].data,l=[];for(let i=0;i<d.length;i+=388)l.push(d[i]*.299+d[i+1]*.587+d[i+2]*.114);l.sort((a,b)=>a-b);
-  const top=l[Math.floor(l.length*.96)]||1,k=Math.min(.95,88/top),up=14;for(const [,x,p] of [deep,soft]){const q=p.data;for(let i=0;i<q.length;i+=4){q[i]=q[i]*k+up;q[i+1]=q[i+1]*k+up;q[i+2]=q[i+2]*k+up+3;q[i+3]=255}x.putImageData(p,0,0)}
-  deep[0].toBlob(b=>{if(!b||run!==glassRun)return;glassBlob=URL.createObjectURL(b);root.style.setProperty('--gb',`url("${glassBlob}")`);glassPix={W,H,deep:deep[2],soft:soft[2].data};glassNow()},'image/jpeg',.86)}catch{}};
- im.src=u.replace(/([?&]w=)\d+/,'$1800')}
-/** Bends the light in the rim of every panel, the way a thick rounded edge does. */
-function glassBend(spots,done){const {W,H,deep,soft}=glassPix,q=W/innerWidth,out=new ImageData(new Uint8ClampedArray(deep.data),W,H),o=out.data,D=deep.data;
- for(const [l,t,w,h,rad] of spots){const x0=l*q,y0=t*q,hw=w*q/2,hh=h*q/2,cx=x0+hw,cy=y0+hh,r=Math.min(rad*q,hw,hh),B=Math.min(20*q,hh*.6),pull=Math.min(46*q,hh*1.2);
-  for(let y=Math.max(0,Math.floor(y0));y<Math.min(H,y0+2*hh);y++)for(let x=Math.max(0,Math.floor(x0));x<Math.min(W,x0+2*hw);x++){
-   const px=x+.5-cx,py=y+.5-cy,ax=Math.abs(px)-hw+r,ay=Math.abs(py)-hh+r;let dist,nx,ny;
-   if(ax>0&&ay>0){const m=Math.hypot(ax,ay);dist=r-m;nx=ax/m;ny=ay/m}else if(ax>ay){dist=r-ax;nx=1;ny=0}else{dist=r-ay;nx=0;ny=1}
-   if(dist>=B){if(ay<=0||ax<=0){if(ay<=0&&px<0)x=Math.max(x,Math.floor(cx+hw-B)-1)}continue}
-   const e=1-Math.max(0,dist)/B,s=pull*(1-Math.sqrt(Math.max(0,1-e*e))),sx=Math.max(0,Math.min(W-1,Math.round(x-(px<0?-nx:nx)*s))),sy=Math.max(0,Math.min(H-1,Math.round(y-(py<0?-ny:ny)*s))),j=(sy*W+sx)*4,i=(y*W+x)*4,m=Math.min(1,e*1.5),
-    lit=((px<0?-nx:nx)*-.6+(py<0?-ny:ny)*-.8),g=e*e*(lit>0?34*lit:16*-lit);
-   for(let c=0;c<3;c++)o[i+c]=(soft[j+c]*m+D[j+c]*(1-m))*(1+.18*e)+g}}
- const c=document.createElement('canvas');c.width=W;c.height=H;c.getContext('2d').putImageData(out,0,0);c.toBlob(done,'image/jpeg',.9)}
+function glassBase(u){const run=++glassRun;glassPix=null;glassJobs=[];root.style.removeProperty('--gb');if(glassBlob)URL.revokeObjectURL(glassBlob);glassBlob='';for(const x of PAGES){delete glassAt[x[0]];pgEl(x[0]).classList.remove('gz');paneOf(x[0]).classList.remove('on')}if(!u)return;
+ const im=new Image();im.crossOrigin='anonymous';im.onload=async()=>{const turn=()=>new Promise(f=>rest(f));await turn();if(run!==glassRun)return;try{
+  const W=640,H=360,look=(blur,sat)=>{const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d',{willReadFrequently:true}),k=Math.max(W/im.width,H/im.height)*1.06;x.filter=`blur(${blur}px) saturate(${sat})`;x.drawImage(im,(W-im.width*k)/2,(H-im.height*k)/2,im.width*k,im.height*k);return [c,x,x.getImageData(0,0,W,H)]};
+  const deep=look(11,1.7);await turn();const soft=look(1.6,1.5);await turn();if(run!==glassRun)return;const d=deep[2].data,l=[];for(let i=0;i<d.length;i+=388)l.push(d[i]*.299+d[i+1]*.587+d[i+2]*.114);l.sort((a,b)=>a-b);
+  const top=l[Math.floor(l.length*.96)]||1,k=Math.min(.95,88/top),up=22,lut=new Uint8ClampedArray(256).map((_,i)=>i*k+up);for(const [,x,q] of [deep,soft]){const a=q.data;for(let i=0;i<a.length;i+=4){a[i]=lut[a[i]];a[i+1]=lut[a[i+1]];a[i+2]=lut[a[i+2]]+2;a[i+3]=255}x.putImageData(q,0,0);await turn()}if(run!==glassRun)return;
+  glassPix={W,H,pic:deep[0],deep:d,soft:soft[2].data};deep[0].toBlob(b=>{if(b&&run===glassRun){glassBlob=URL.createObjectURL(b);root.style.setProperty('--gb',`url("${glassBlob}")`)}},'image/jpeg',.88);
+  glassCheck(page);PAGES.filter(x=>x[0]!==page).forEach((x,i)=>setTimeout(()=>rest(()=>{if(run===glassRun&&x[0]!==page)glassCheck(x[0])}),500+i*350))}catch{}};
+ im.src=u.replace(/([?&]w=)\d+/,'$1640')}
+/** One panel: frosted middle, light bent in the rim the way a thick rounded edge does, then the highlight. */
+function glassPanel(c,[l,t,w,h,rad]){if(!glassPix)return;const {W,H,pic,deep,soft}=glassPix,q=W/innerWidth,z=1280/innerWidth,g=c.getContext('2d'),pw=Math.ceil(w*q),ph=Math.ceil(h*q),ox=Math.round(l*q),oy=Math.round(t*q),hw=pw/2,hh=ph/2,r=Math.min(rad*q,hw,hh),B=Math.min(20*q,hh*.6),pull=Math.min(46*q,hh*1.2),ring=new ImageData(pw,ph),o=ring.data;
+ for(let y=0;y<ph;y++)for(let x=0;x<pw;x++){const px=x+.5-hw,py=y+.5-hh,ax=Math.abs(px)-hw+r,ay=Math.abs(py)-hh+r;let dist,nx,ny;
+  if(ax>0&&ay>0){const m=Math.hypot(ax,ay);dist=r-m;nx=ax/m;ny=ay/m}else if(ax>ay){dist=r-ax;nx=1;ny=0}else{dist=r-ay;nx=0;ny=1}
+  if(dist>=B){if(ay<=0&&px<0)x=Math.max(x,Math.floor(pw-B)-1);continue}if(px<0)nx=-nx;if(py<0)ny=-ny;
+  const e=1-Math.max(0,dist)/B,s=pull*(1-Math.sqrt(Math.max(0,1-e*e))),X=ox+x,Y=oy+y,cl=(v,m)=>v<0?0:v>m?m:v,j=(cl(Math.round(Y-ny*s),H-1)*W+cl(Math.round(X-nx*s),W-1))*4,k=(cl(Y,H-1)*W+cl(X,W-1))*4,i=(y*pw+x)*4,m=Math.min(1,e*1.5),lit=nx*-.6+ny*-.8,a=e*e*(lit>0?34*lit:-16*lit),b=1+.18*e;
+  o[i]=(soft[j]*m+deep[k]*(1-m))*b+a;o[i+1]=(soft[j+1]*m+deep[k+1]*(1-m))*b+a;o[i+2]=(soft[j+2]*m+deep[k+2]*(1-m))*b+a;o[i+3]=255}
+ const tmp=glassPanel.c||=document.createElement('canvas');tmp.width=pw;tmp.height=ph;tmp.getContext('2d').putImageData(ring,0,0);
+ const x=l*z,y=t*z,ww=w*z,hhh=h*z,R=Math.min(rad*z,ww/2,hhh/2),shape=d=>{const a=x+d,b=y+d,m=ww-2*d,n=hhh-2*d,k=R-d;g.beginPath();g.moveTo(a+k,b);g.arcTo(a+m,b,a+m,b+n,k);g.arcTo(a+m,b+n,a,b+n,k);g.arcTo(a,b+n,a,b,k);g.arcTo(a,b,a+m,b,k);g.closePath()};
+ g.save();shape(1);g.shadowColor='#0000004d';g.shadowBlur=20;g.shadowOffsetY=7;g.fillStyle='#223';g.fill();g.restore();
+ g.save();shape(0);g.clip();g.drawImage(pic,l*q,t*q,w*q,h*q,x,y,ww,hhh);g.drawImage(tmp,x,y,ww,hhh);g.fillStyle='#ffffff0d';g.fillRect(x,y,ww,hhh);g.restore();
+ const lg=g.createLinearGradient(x,y,x+Math.min(ww,hhh*1.6),y+hhh);lg.addColorStop(0,'#ffffff8c');lg.addColorStop(.45,'#ffffff24');lg.addColorStop(1,'#ffffff57');shape(.75);g.strokeStyle=lg;g.lineWidth=1.5;g.stroke()}
 function put(node,html){if(node._h===html)return;node._h=html;glassSoon();const a=document.activeElement,k=node.contains(a)?a.dataset.k:null,all=k?[...node.querySelectorAll('.f')]:0,i=k?all.indexOf(a):0;node.innerHTML=html;if(k){const l=[...node.querySelectorAll('.f')];(l.find(x=>x.dataset.k===k)||l[Math.min(i,l.length-1)]||nav.querySelector('.on')).focus({preventScroll:true})}}
 // ---------- data ----------
 const APPS=[['netflix','com.netflix.ninja'],['hulu','com.hulu.livingroomplus'],['youtube','com.google.android.youtube.tv'],['appletv','com.apple.atve.androidtv.appletv'],['disney','com.disney.disneyplus'],['prime','com.amazon.amazonvideo.livingroom'],['peacock','com.peacocktv.peacockandroid'],['spotify','com.spotify.tv.android','Spotify']];
@@ -235,18 +242,19 @@ Settings(){
  put($('#sPane'),body())}};
 const idleMin=()=>{const v=localStorage.getItem('home-tv-idle');return v===null?5:+v};
 let queued=false;
-function paint(){applyDim();queued=false;if(locked()||document.hidden)return;draw[page]();glassSoon();if(inAmb)drawAmb();if(dayOn)drawDay();if(goBy)drawGo()}
+function paint(){applyDim();queued=false;if(locked()||document.hidden)return;draw[page]();if(inAmb)drawAmb();if(dayOn)drawDay();if(goBy)drawGo()}
 function repaint(){if(!queued){queued=true;requestAnimationFrame(paint)}}
 // The phone/iPad pages never draw on the TV; every data change lands here instead.
 render=repaint;paintLights098=repaint;const rw=refreshWeatherUI;refreshWeatherUI=function(){repaint()};updateFocus=()=>{};
 const st=statusSync;statusSync=function(s){st(s);if(page==='Settings'&&pane==='tv')repaint()};
+{const ra=renderAdaptive;let at=0;renderAdaptive=function(...a){if(Date.now()-at<30000)return;at=Date.now();return ra.apply(this,a)}} // the hidden phone clock doesn't need a tick every second here
 showAmbient=()=>{};showBriefing110=()=>false;tickBriefing110=()=>{};
 document.querySelector('#view').replaceChildren();
 // ---------- moving between pages ----------
 function go(p,dir){if(p===page)return;const old=pgEl(page),nw=pgEl(p),i=PAGES.findIndex(x=>x[0]===page),j=PAGES.findIndex(x=>x[0]===p);page=p;confirmOut=false;closeRem();
- old.getAnimations().forEach(a=>a.cancel());old.classList.remove('on');draw[p]();nw.classList.add('on');glassNow();
+ old.getAnimations().forEach(a=>a.cancel());old.classList.remove('on');draw[p]();nw.classList.add('on');glassShow();glassSoon();
  nav.querySelectorAll('.f').forEach(b=>b.classList.toggle('on',b.dataset.page===p));
- nw.animate([{opacity:0,transform:`translate3d(${j>i?36:-36}px,0,0)`},{opacity:1,transform:'none'}],{duration:260,easing:'cubic-bezier(.22,.9,.32,1)'})}
+ nw.animate([{opacity:0,transform:`translate3d(${j>i?24:-24}px,0,0)`},{opacity:1,transform:'none'}],{duration:170,easing:'cubic-bezier(.2,.8,.3,1)'});if(cfg.glass){const c=paneOf(p);c.getAnimations().forEach(a=>a.cancel());c.animate([{opacity:0,transform:`translate3d(${j>i?24:-24}px,0,0)`},{opacity:1,transform:'none'}],{duration:170,easing:'cubic-bezier(.2,.8,.3,1)'})}}
 const list=()=>locked()?[...document.querySelectorAll('[data-digit105]')]:[...pgEl(page).querySelectorAll('.f')].filter(x=>x.offsetWidth);
 function focus(x){if(!x)return;x.focus({preventScroll:true});const b=x.closest('.pbody');if(b){const r=x.getBoundingClientRect(),q=b.getBoundingClientRect(),pad=x.classList.contains('app')?44:14;if(r.bottom+pad>q.bottom)b.scrollTop+=r.bottom+pad-q.bottom;else if(r.top-14<q.top)b.scrollTop-=q.top-r.top+14}
  if(x.dataset.daytv&&x.dataset.daytv!==selDay){selDay=x.dataset.daytv;tv.querySelectorAll('.day').forEach(d=>d.classList.toggle('sel',d===x));$('#sDays')._h='';draw.Calendar();$('#sAgenda').animate([{opacity:.25},{opacity:1}],{duration:180})}
