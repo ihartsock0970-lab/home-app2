@@ -244,9 +244,17 @@ html.tv #dashBackdrop083,.pg.on,#tvNav{will-change:transform}
 #tvNav.ask{z-index:9}#tvNav.ask #tvIsle{--w:700px}#tvNav.ask.big #tvIsle .ig{bottom:calc(100% + 3px - var(--askh,63px));border-radius:32px;background:#14161ff5;transition:left var(--ease),right var(--ease),top var(--ease),bottom .35s cubic-bezier(.22,.9,.32,1)}
 .ask #tvIsle .it{top:12px;transform:none!important;display:flex;flex-direction:column-reverse;right:calc(var(--in) + 28px);left:calc(var(--in) + 74px)}.ask #tvIsle .undo .it,.ask #tvIsle.undo .it{right:calc(var(--in) + 126px)}
 .ask #tvIsle b{white-space:normal;font-size:21px;line-height:27px;display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical}.ask #tvIsle small{font-size:16px;line-height:21px}
-.ask #tvIsle .in{top:31px}.ask #tvIsle[data-ask=hear] .in{animation:askhear 1.3s ease-in-out infinite}.ask #tvIsle[data-ask=think] b{animation:askwait 1.1s ease-in-out infinite alternate}
+.ask #tvIsle .in{top:31px}.ask #tvIsle[data-ask=think] b{animation:askwait 1.1s ease-in-out infinite alternate}
 .ask #tvIsle.undo .ix{visibility:visible;opacity:1;top:31px;transition-delay:.12s}
 @keyframes askhear{50%{box-shadow:0 0 0 9px #c8372d40}}@keyframes askwait{from{opacity:.45}to{opacity:1}}
 #tvIsle .ir.five{font-size:16px;letter-spacing:-.2px}
 /* A time needs more room than the picture on the other side, so the pill grows a little and the time sits in the middle of the space. */
 #tvNav.mins #tvIsle .ig{right:-70px}#tvNav.mins #tvIsle .ir{right:-65px;width:68px}.glass #tvNav.mins #tvIsle .ig{background-position:0 0,calc(50% - 8px) -26px}
+/* Arthur: a warm line around the notch */
+#tvIsle .eg{position:absolute;left:var(--in);right:var(--in);top:-3px;bottom:calc(100% + 3px - var(--askh,63px));width:calc(100% - 2*var(--in));height:var(--askh,63px);overflow:visible;opacity:0;transition:opacity .12s linear;transform:translateZ(0);pointer-events:none;display:none}
+.ask #tvIsle .eg{display:block;opacity:1;animation:egin .7s ease-out}@keyframes egin{0%,55%{opacity:0}}
+#tvIsle .eg rect{fill:none;stroke:#ffb35c;stroke-width:1.5px;stroke-linecap:round;width:calc(100% - 4px);height:calc(100% - 4px)}#tvIsle .eb{opacity:0}#tvIsle .el{opacity:.5;transition:stroke-width .12s linear,opacity .3s ease}
+#tvIsle[data-ask=hear] .el{opacity:1;stroke-width:var(--lv,1.6px)}
+#tvIsle[data-ask=think] .eb{opacity:.2}#tvIsle[data-ask=think] .el{opacity:1;stroke-width:2.6px;stroke-dasharray:17 83;animation:egrun 1.5s linear infinite}@keyframes egrun{to{stroke-dashoffset:-100}}
+#tvIsle.talk .el{opacity:1;animation:egtalk .92s ease-in-out infinite}@keyframes egtalk{0%,100%{stroke-width:1.5px}14%{stroke-width:3.6px}28%{stroke-width:2px}44%{stroke-width:4px}60%{stroke-width:1.8px}76%{stroke-width:3.2px}88%{stroke-width:2.2px}}
+.ask #tvIsle .in{background:none!important;color:#ffb35c!important}#tvIsle .aa{position:absolute;inset:0;display:grid;place-items:center;font-size:25px;font-weight:600;letter-spacing:0}
