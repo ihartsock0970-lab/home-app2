@@ -116,3 +116,6 @@ html.wd-on #dashBackdrop083:after{background:linear-gradient(90deg,#070912b8,#07
 @media(max-width:1000px){.wd-on #phAdd{right:26px!important}}
 .ph-on body #editor :is(input,select,textarea):is([type=date],[type=time],select){color:#ffb35c!important}
 .ph-on body header :is(button,a),.ph-on body header :is(button,a) .icon{color:#fff!important}
+/* Mac: no streaming apps, so the week, weather and lights get the room */
+#wd .wd-mac .wd-main{grid-template-rows:minmax(300px,1fr) auto}#wd .wd-mac .wd-gl{grid-template-columns:1fr;grid-auto-rows:1fr}#wd .wd-mac .wd-gl .wd-strip{margin:0;padding:18px 20px}
+#wd .wd-mac .wd-strip>span{gap:10px}#wd .wd-mac .wd-strip small{font-size:17px}#wd .wd-mac .wd-strip b{font-size:30px}#wd .wd-mac .wd-strip .icon svg{width:32px;height:32px}
