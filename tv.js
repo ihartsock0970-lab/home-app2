@@ -364,22 +364,28 @@ const svg=x=>`<span class="icon"><svg viewBox="0 0 24 24">${x}</svg></span>`,CLO
 const isle=el(`<div id="tvIsle"><span class="ig"></span><span class="ic">${icon('volume')}<img alt=""><svg class="rg" viewBox="0 0 44 44"><circle cx="22" cy="22" r="20.6"/><circle class="v" pathLength="100" cx="22" cy="22" r="20.6"/></svg></span><span class="in"></span><span class="it"><b></b><small></small></span><span class="ib"><canvas width="102" height="84"></canvas></span><span class="ir"></span><span class="im"><button data-m="prev" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M19 6v12l-9-6zM6 6h2.6v12H6z"/></svg></button><button data-m="toggle" aria-label="Play or pause"><svg viewBox="0 0 24 24"><path class="pa" d="M7 5h3.6v14H7zM13.4 5H17v14h-3.6z"/><path class="pl" d="M8 5v14l11-7z"/></svg></button><button data-m="next" aria-label="Skip"><svg viewBox="0 0 24 24"><path d="M5 6v12l9-6zM15.4 6H18v12h-2.6z"/></svg></button></span><button class="ix">Dismiss</button></div>`);nav.append(isle);
 const iq=x=>isle.querySelector(x),heard=()=>{try{return JSON.parse(T?.playing?.()||'{}')}catch{return {}}};
 const showing=()=>!document.hidden&&!inAmb&&!dayOn&&!goBy&&!locked()&&!root.classList.contains('tvclock');
-const PRI={song:1,lights:2,sleep:3,ctl:4,event:5,leave:6,trip:7,ask:8};
-let np=null,npGone=0,isleSong='',isleArt='',isleTimer=0,open=null,leaveT=0,leaveSaid=99,lastPos=0,told2=null,holdOn=0,barsAre='',trip=null,tripShown=false;const inPill=()=>['ctl','trip','ask'].includes(open?.kind);
+const PRI={song:1,lights:2,sleep:3,ctl:4,event:5,leave:6,trip:7,timer:7,ask:8};
+let np=null,npGone=0,isleSong='',isleArt='',isleTimer=0,open=null,leaveT=0,leaveSaid=99,lastPos=0,told2=null,holdOn=0,barsAre='',trip=null,tripShown=false;const inPill=()=>['ctl','trip','timer','ask'].includes(open?.kind);
 let barColor='#fff';const barTint=c=>{barColor=c;isle.style.setProperty('--bar',c)};
 const leaveMin=()=>leaveT?Math.max(0,Math.ceil((leaveT-Date.now())/6e4)):null,leaveText=m=>!m?'Time to go':'Leave in '+(m<60?m+' min':Math.floor(m/60)+' hr'+(m%60?' '+m%60+' min':''));
 const tripText=()=>!trip?.why?'':trip.why+(trip.mapped?` · ${trip.mins} min drive`:'');
+// Timers live in the app, so they go off anywhere. The notch shows the one that ends first.
+let clocks=[];const readClocks=()=>{try{clocks=JSON.parse(T?.timers?.()||'[]').map(x=>({...x,end:Date.now()+x.left})).filter(x=>x.left>0).sort((a,b)=>a.end-b.end)}catch{clocks=[]}},clockLeft=()=>clocks.length?Math.max(0,Math.ceil((clocks[0].end-Date.now())/1000)):null;
+const clockShort=s=>s>=3600?`<span>${s/3600|0}h</span><span>${(s%3600)/60|0}m</span>`:`${s/60|0}:${String(s%60).padStart(2,'0')}`,clockLong=s=>[s/3600|0?(s/3600|0)+' hr':'',(s%3600)/60|0?((s%3600)/60|0)+' min':'',s<3600&&s%60?s%60+' sec':''].filter(Boolean).join(' ')||'0 sec';
+const clockName=c=>c.name?c.name[0].toUpperCase()+c.name.slice(1)+' timer':'Timer',TIMER='<circle cx="12" cy="13.4" r="6.8"/><path d="M12 9.8v3.6M10 3.8h4M12 3.8v2.6"/>';
+setInterval(()=>{if(!clocks.length||!showing())return;if(!clockLeft())readClocks();if(open?.kind==='timer'){if(clocks.length)iq('b').textContent=clockLong(clockLeft())+' left';else closeCtl(true)}pose()},1000);
 /** Puts the pill in the shape that fits what is going on. */
-function pose(){const k=open?.kind,mins=leaveMin(),lv=mins!==null&&(k==='leave'||k==='trip'||!np||mins<=60)?mins:null,cov=!!np&&(k==='ctl'||k==='song'||!open&&lv===null),bdg=!cov&&(!!open||lv!==null),c=nav.classList;
- c.toggle('song',!!np||lv!==null);c.toggle('big',!!open);c.toggle('ctl',k==='ctl');c.toggle('trip',k==='trip');c.toggle('ask',k==='ask');tripShown=lv!==null;c.toggle('cov',cov);c.toggle('bdg',bdg);c.toggle('bars',cov&&k!=='ctl');c.toggle('mins',bdg&&!open);c.toggle('still',!!npGone);c.toggle('late',lv!==null&&lv<=10&&(!open||k==='leave'||k==='trip'));
- if(lv!==null){const h=Math.floor(lv/60),w=!lv?'Now':h?`<span>${h}h</span><span>${lv%60}m</span>`:lv+'m',ir=iq('.ir');if(ir._h!==w){ir._h=w;ir.innerHTML=w}ir.classList.toggle('two',h>0);if(!open||k==='leave'||k==='trip')badge(svg(CLOCK),lv>10?'#3a3f55':lv?'#c96a12':'#d70015')}}
+function pose(){const k=open?.kind,mins=leaveMin(),lv=mins!==null&&(k==='leave'||k==='trip'||!np||mins<=60)?mins:null,tm=clockLeft(),cov=!!np&&(k==='ctl'||k==='song'||!open&&lv===null&&tm===null),bdg=!cov&&(!!open||lv!==null||tm!==null),c=nav.classList;
+ c.toggle('song',!!np||lv!==null||tm!==null);c.toggle('big',!!open);c.toggle('ctl',k==='ctl');c.toggle('trip',k==='trip'||k==='timer');c.toggle('ask',k==='ask');tripShown=lv!==null;c.toggle('cov',cov);c.toggle('bdg',bdg);c.toggle('bars',cov&&k!=='ctl');c.toggle('mins',bdg&&!open);c.toggle('still',!!npGone);c.toggle('late',tm!==null&&!open?tm<=10:lv!==null&&lv<=10&&(!open||k==='leave'||k==='trip'));
+ if(tm!==null&&(!open||k==='timer')){const ir=iq('.ir'),w=clockShort(tm);if(ir._h!==w){ir._h=w;ir.innerHTML=w}ir.classList.toggle('two',tm>=3600);ir.classList.toggle('five',tm>=600&&tm<3600);badge(svg(TIMER),tm>10?'#8a5a1c':'#c96a12')}
+ else if(lv!==null){const h=Math.floor(lv/60),w=!lv?'Now':h?`<span>${h}h</span><span>${lv%60}m</span>`:lv+'m',ir=iq('.ir');if(ir._h!==w){ir._h=w;ir.innerHTML=w}ir.classList.toggle('two',h>0);ir.classList.remove('five');if(!open||k==='leave'||k==='trip')badge(svg(CLOCK),lv>10?'#3a3f55':lv?'#c96a12':'#d70015')}}
 function badge(ic,color){const n=iq('.in');if(n._h!==ic){n._h=ic;n.innerHTML=ic}n.style.background=color;const h=/^#(..)(..)(..)$/.exec(color)?.slice(1).map(x=>parseInt(x,16));n.style.color=h&&h[0]*.299+h[1]*.587+h[2]*.114>165?'#14161f':'#fff'}
 function shut(){clearTimeout(isleTimer);open=null;pose()}
 const shrink=()=>{if(open&&!inPill()&&(open.kind==='song'||Date.now()-open.at>1500))shut()};
 /** Opens the pill. The more urgent notice wins, and it waits while the menu is being used. */
-function openIsle(kind,title,sub,ms){if(!showing()||open&&PRI[open.kind]>PRI[kind]||kind!=='ctl'&&kind!=='trip'&&nav.contains(document.activeElement)&&now()-lastT<4000)return false;
+function openIsle(kind,title,sub,ms){if(!showing()||open&&PRI[open.kind]>PRI[kind]||!['ctl','trip','timer'].includes(kind)&&nav.contains(document.activeElement)&&now()-lastT<4000)return false;
  if(inPill()&&open.kind!==kind)nav.querySelector('.on').focus({preventScroll:true});
- open={kind,at:Date.now()};iq('b').textContent=title;iq('small').textContent=sub||'';isle.classList.toggle('one',!sub);clearTimeout(isleTimer);isleTimer=setTimeout(kind==='ctl'||kind==='trip'?()=>closeCtl(true):shut,ms);pose();return true}
+ open={kind,at:Date.now()};iq('b').textContent=title;iq('small').textContent=sub||'';isle.classList.toggle('one',!sub);clearTimeout(isleTimer);isleTimer=setTimeout(['ctl','trip','timer'].includes(kind)?()=>closeCtl(true):shut,ms);pose();return true}
 window.tvNote=(kind,title,sub,color,ic,tries=0)=>{if(open?.kind==='ctl'&&PRI[kind]>PRI.ctl&&Date.now()-open.at<6000||!openIsle(kind,title,sub,kind==='event'?9000:kind==='leave'?7000:kind==='lights'?2600:4200)){
   if(kind==='event'&&!showing()){T?.headsUp?.(title,sub,color);return false}if(PRI[kind]>=PRI.event&&tries<20)setTimeout(()=>tvNote(kind,title,sub,color,ic,tries+1),1500);return false}
  if(kind!=='leave')badge(ic||(kind==='sleep'?icon('moon'):svg(CLOCK)),color||'#5e5ce6');return true};
@@ -396,7 +402,7 @@ function askShow(on,small,big,ms){ask.on=on;if(on!=='sure')ask.sure=null;clearTi
  open={kind:'ask',at:Date.now()};clearTimeout(isleTimer);badge(svg(MIC),on==='hear'?'#c8372d':'#3a3f55');pose();
  isle.style.setProperty('--askh',Math.max(63,iq('.it').offsetHeight+30)+'px');(undo?iq('.ix'):nav.querySelector('.on')).focus({preventScroll:true});if(ms)askTimer=setTimeout(askClose,ms)}
 /** Reads the answer aloud in the briefing voice. Quiet while Sleep mode is on. */
-function askTalk(t){if(cfg.talk&&helper()!=='sleeping')T?.answer?.(t.replace(/[“”]/g,''))}
+function askTalk(t){if(cfg.talk&&helper()!=='sleeping')T?.answer?.(t.replace(/[“”]/g,'').replace(/\b(\d+) (min|hr|sec)\b/g,(_,n,u)=>n+' '+{min:'minute',hr:'hour',sec:'second'}[u]+(n==='1'||/^ \S+ timer|^ timer/.test(t.split(_)[1]||'')?'':'s')))}
 function askClose(){if(ask.on)T?.hushNow?.();clearTimeout(askTimer);if(ask.on==='hear')T?.hearStop?.();ask.run++;ask.on='';ask.sure=null;if(document.hidden){T?.askWait?.(0);T?.askCard?.('','',0);return}if(open?.kind==='ask'){shut();nav.querySelector('.on').focus({preventScroll:true})}}
 function askStart(){if(locked()||waking)return;if(goBy)stopGo();if(dayOn)stopDay();if(inAmb)stopAmb();if(ask.on==='hear'){T?.hearDone?.();return}ask.run++;if(ask.undo.length)ask.last=ask.undo;ask.undo=[];
  if(!T?.hear){askShow('said','Ask Home','Update Home first, in Settings.',5000);return}T.hushNow?.();askShow('hear','Ask Home','Listening…');T.hear()}
@@ -411,7 +417,7 @@ function askSees(){const k=dayKey(),n=new Date(),c=wxNow()?.current,d=wxNow()?.d
  return {now:n.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric'})+' '+n.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}),dates:Array.from({length:14},(_,i)=>(i===0?'today ':i===1?'tomorrow ':'')+day(i)),
   weather:c?{now:Math.round(c.temperature_2m)+'F '+wxInfo(c.weather_code)[0],days:(d?.time||[]).slice(0,7).map((t,i)=>`${t} high ${Math.round(d.temperature_2m_max[i])} low ${Math.round(d.temperature_2m_min[i])} ${wxInfo(d.weather_code?.[i]??0)[0]}${d.precipitation_probability_max?` rain ${d.precipitation_probability_max[i]}%`:''}`)}:'unknown',
   lights:ls.length?{on:anyOn(),brightness:groupLevel104(),preset:sceneNow()?.name||'custom'}:'offline',presets:scenes102.slice(0,24).map(x=>x.name),events:ev,tasks:plan.tasks.filter(t=>!t.done&&(!t.repeat||t.repeat==='None')).slice(0,40).map(t=>({ref:askRef('t',t.id),title:t.title,due:t.due||''})),
-  alarm:cfg.wake?cfg.wakeAt:'off',apps:dockApps.map(a=>a.name||a.id)}}
+  alarm:cfg.wake?cfg.wakeAt:'off',timers:(readClocks(),clocks.map(c=>`${c.name||'timer'}: ${clockLong(Math.ceil((c.end-Date.now())/1000))} left`)),apps:dockApps.map(a=>a.name||a.id)}}
 const askRules=()=>`You are the assistant inside Home, Isaiah's TV app. He speaks to you through his TV remote, so words may be misheard.
 Answer with ONE JSON object only: {"say": string, "do": [actions]}.
 "say" is shown on the TV: one or two short plain sentences, at most 220 characters, like a helpful friend. No markdown, no emoji, no greeting.
@@ -422,6 +428,8 @@ Answer with ONE JSON object only: {"say": string, "do": [actions]}.
 {"type":"done","ref":"task ref like t2"}
 {"type":"change","ref":"event or task ref","title":string,"date":"YYYY-MM-DD","time":"HH:MM","end":"HH:MM","all":true|false} include only what changes. For a task, date is its due date.
 {"type":"delete","ref":"event or task ref","all":true|false} the TV asks him to confirm, so don't ask yourself.
+{"type":"timer","minutes":number,"seconds":number,"name":string} starts a countdown. "name" only if he says what it's for.
+{"type":"stop_timer","name":string} stops a timer, or all of them with no name.
 {"type":"undo"} takes back the last change you made.
 "all" matters only for events marked (repeats): false changes that one day, true changes every one. Use true only if he clearly says every, always or all of them.
 {"type":"alarm","on":true|false,"time":"HH:MM"}
@@ -439,7 +447,7 @@ async function askCloud(body){const go=async f=>fetch(syncCfg.url+'/functions/v1
  let r=await go(false);if(r.status===401)r=await go(true);const j=await r.json().catch(()=>({}));if(!r.ok)throw Error(r.status===404?'no-function':j.error||'busy');return j.text||''}
 async function askSend(words){const q=String(words).trim().slice(0,400);if(!q)return askClose();const run=++ask.run;if(Date.now()-ask.at>150000)ask.talk=[];ask.q=q;askShow('think','“'+q+'”','One moment…');let say='',extra=[];
  try{const text=await askCloud({system:askRules(),turns:[...ask.talk,{who:'you',text:q}]});if(run!==ask.run)return;let j;try{j=JSON.parse(text.slice(text.indexOf('{'),text.lastIndexOf('}')+1))}catch{j={say:text.replace(/[{}[\]"]/g,'').slice(0,220),do:[]}}
-  ask.undo=[];ask.sure=null;const r=await askDo(Array.isArray(j.do)?j.do.slice(0,6):[]);if(run!==ask.run)return;const meant=(Array.isArray(j.do)?j.do:[]).some(x=>['event','task','done','change','delete','alarm','play','music'].includes(x?.type));say=r.length?r.join(' '):meant&&!ask.sure?"I couldn't do that one. Try saying it another way.":String(j.say||'').replace(/\s+/g,' ').trim().slice(0,260)||'Done.';
+  ask.undo=[];ask.sure=null;const r=await askDo(Array.isArray(j.do)?j.do.slice(0,6):[]);if(run!==ask.run)return;const meant=(Array.isArray(j.do)?j.do:[]).some(x=>['event','task','done','change','delete','alarm','play','music','timer'].includes(x?.type));say=r.length?r.join(' '):meant&&!ask.sure?"I couldn't do that one. Try saying it another way.":String(j.say||'').replace(/\s+/g,' ').trim().slice(0,260)||'Done.';
   ask.talk=[...ask.talk,{who:'you',text:q},{who:'home',text:JSON.stringify({say,do:j.do||[]}).slice(0,1500)}].slice(-6);ask.at=Date.now();askNote=''}
  catch(e){if(run!==ask.run)return;askNote=e.message;say={'no-function':"Gemini isn't connected yet. Finish the Supabase steps first.",'no-key':"Gemini isn't connected yet: the key is missing in Supabase.",'bad-key':"Google didn't accept the key. Check it in Supabase.",limit:"That's all the free questions for now. Try again later."}[e.message]||(navigator.onLine===false?'The TV is offline right now.':"I couldn't get an answer. Try again in a moment.")}
  if(ask.sure){askShow('sure','“'+q+'”',ask.sure.q,15000);askTalk(ask.sure.q);return}
@@ -460,6 +468,8 @@ async function askDo(list){const out=[],date=x=>/^\d{4}-\d\d-\d\d$/.test(x||'')&
   else if(a.type==='alarm'){const h=time(a.time),old=[cfg.wake,cfg.wakeAt];if(a.on===false)cfg.wake=false;else if(h||cfg.wakeAt){cfg.wake=true;if(h)cfg.wakeAt=h}saveCfg();ask.undo.push(()=>{[cfg.wake,cfg.wakeAt]=old;saveCfg()});out.push(cfg.wake?`Your TV alarm is set for ${t12(cfg.wakeAt)}${cfg.days==='all'?'':', '+label(DAYS,cfg.days).toLowerCase()}.`:'Your TV alarm is off.')}
   else if(a.type==='open'){const w=String(a.what||'').trim().toLowerCase(),pg=PAGES.find(x=>x[0].toLowerCase()===w),ap=APPS.find(([id,,nm])=>[id,nm,dockApps.find(x=>x.id===id)?.name].some(x=>x&&x.toLowerCase()===w));if(pg&&!document.hidden)go(pg[0]);else if(ap)T?.launch(ap[1])}
   else if(a.type==='music'||a.type==='play'&&/spotify/i.test(a.on||'')){const l=await playMusic(a.kind,name(a.title),name(a.artist));if(l)out.push(l)}
+  else if(a.type==='timer'){const ms=Math.round((Number(a.minutes)||0)*60+(Number(a.seconds)||0))*1000,n=name(a.name).slice(0,40).replace(/\s*timer$/i,'');if(!T?.timer){out.push('Update Home first, in Settings.');continue}if(ms<1000||ms>864e5)continue;readClocks();if(clocks.length>4){out.push('You already have five timers going.');continue}const id=uid();T.timer(id,n?n[0].toUpperCase()+n.slice(1):'',ms);clocks.push({id,name:n,left:ms,end:Date.now()+ms});clocks.sort((x,y)=>x.end-y.end);ask.undo.push(()=>{T.timer(id,'',0);clocks=clocks.filter(x=>x.id!==id)});out.push(`${clockLong(ms/1000)}${n?' '+n:''} timer started.`)}
+  else if(a.type==='stop_timer'){readClocks();const n=plain(a.name),x=n?clocks.filter(c=>plain(c.name).includes(n)):clocks;if(!x.length){out.push("There's no timer going.");continue}x.forEach(c=>T.timer(c.id,'',0));clocks=clocks.filter(c=>!x.includes(c));out.push(x.length>1?`Stopped ${x.length} timers.`:`Stopped the ${x[0].name?x[0].name+' ':''}timer.`)}
   else if(a.type==='player'){const x=heard();if(!x.title||!T?.control){out.push("Nothing's playing right now.");continue}if(a.do==='next'||a.do==='back')T.control(a.do==='back'?'prev':'next');else if(!!x.paused===(a.do==='play'))T.control('toggle');setTimeout(listen,1200)}
   else if(a.type==='play'){const l=await playTitle(name(a.title),a.kind,Number(a.year)||0,String(a.on||''));if(l)out.push(l)}
   else if(a.type==='sleep')T?.sleep?.(true)}
@@ -490,9 +500,11 @@ async function findSpot(kind,title,artist){const props=SPOT[kind].map(x=>x[0]).j
  const e=(await wiki({action:'wbgetentities',ids:hits.join('|'),props:'labels|aliases|descriptions',languages:'en|mul'})).entities||{},lab=q=>e[q]?.labels?.en?.value||e[q]?.labels?.mul?.value||'';
  const score=(q,i)=>{const d=plain(e[q]?.descriptions?.en?.value||''),same=plain(lab(q))===plain(title),also=(e[q]?.aliases?.en||[]).some(a=>plain(a.value)===plain(title));if(!same&&!also)return -1;const fits={artist:/\b(singer|rapper|dj|band|musician|producer|group|duo|trio|songwriter|composer|artist|orchestra|pianist|guitarist)\b/,album:/\b(album|ep|mixtape|soundtrack)\b/,song:/\b(song|single|track|recording)\b/,podcast:/\b(podcast|show)\b/}[kind].test(d);return (same?6:3)+(fits?4:-2)+(artist?(d.includes(plain(artist))?5:-4):0)-i*.1};
  for(const [s,q] of hits.map((q,i)=>[score(q,i),q]).filter(x=>x[0]>0).sort((a,b)=>b[0]-a[0]).slice(0,3)){const c=(await wiki({action:'wbgetclaims',entity:q})).claims||{};for(const [prop,type] of SPOT[kind]){const v=(c[prop]||[]).filter(x=>x.rank!=='deprecated').sort((a,b)=>(b.rank==='preferred')-(a.rank==='preferred'))[0]?.mainsnak?.datavalue?.value;if(/^[A-Za-z0-9]{22}$/.test(v||''))return {uri:`spotify:${type}:${v}`,name:lab(q)}}}return null}
-async function playMusic(kind,title,artist){if(!T?.spotify)return 'Update Home first, in Settings.';if(kind==='mine'||!title&&!artist){T.spotify(cfg.playlist||'');return cfg.playlist?`Playing ${cfg.playlistName||'your playlist'}.`:'Opening Spotify.'}
- if(!SPOT[kind])kind=artist&&title&&plain(artist)!==plain(title)?'song':'artist';if(!title)title=artist;try{let f=await findSpot(kind,title,kind==='song'||kind==='album'?artist:'');if(f){T.spotify(f.uri);return `Playing ${f.name}${artist&&kind!=='artist'?' by '+artist:''}.`}
-  if(kind!=='artist'&&kind!=='podcast'&&artist&&(f=await findSpot('artist',artist,''))){T.spotify(f.uri);return `I couldn't find that ${kind}, so I'm playing ${f.name}.`}}catch{}
+const startSpot=(uri,name)=>T.spotifyPlay&&uri?T.spotifyPlay(uri,name):T.spotify(uri);
+window.tvMusicMiss=(name,other)=>{const t=other?`Spotify kept playing something else instead of ${name}.`:`Spotify is open on ${name}, but it didn't start. Press OK on Play.`;askNote2=t;T?.askCard?.('Ask Home',t,9000)};let askNote2='';
+async function playMusic(kind,title,artist){if(!T?.spotify)return 'Update Home first, in Settings.';if(kind==='mine'||!title&&!artist){startSpot(cfg.playlist||'',cfg.playlistName||'your playlist');return cfg.playlist?`Playing ${cfg.playlistName||'your playlist'}.`:'Opening Spotify.'}
+ if(!SPOT[kind])kind=artist&&title&&plain(artist)!==plain(title)?'song':'artist';if(!title)title=artist;try{let f=await findSpot(kind,title,kind==='song'||kind==='album'?artist:'');if(f){startSpot(f.uri,f.name);return `Playing ${f.name}${artist&&kind!=='artist'?' by '+artist:''}.`}
+  if(kind!=='artist'&&kind!=='podcast'&&artist&&(f=await findSpot('artist',artist,''))){startSpot(f.uri,f.name);return `I couldn't find that ${kind}, so I'm playing ${f.name}.`}}catch{}
  T.spotify('find:'+[title,kind==='artist'?'':artist].filter(Boolean).join(' '));return `I couldn't find ${title} directly, so I opened Spotify's search.`}
 /** Keeps a copy first, so Undo puts back exactly what was there. */
 function askKeep(kind,x){const key=kind==='e'?'events':'tasks',old=JSON.stringify(x);return made=>{plan[key]=plan[key].filter(y=>y.id!==made);const was=JSON.parse(old),i=plan[key].findIndex(y=>y.id===was.id);if(i<0)plan[key].push(was);else plan[key][i]=was}}
@@ -517,8 +529,10 @@ function askKey(k){if(k==='ok'){if(ask.on==='sure')return askDelete();if(ask.on=
 function openCtl(){if(!np||!T?.control)return false;if(!openIsle('ctl',np.title,np.artist,10000))return false;iq('[data-m=toggle]').focus({preventScroll:true});return true}
 // The countdown: left from Home in the menu, then OK puts it away for that event only.
 function openTrip(){if(!tripShown||!trip)return false;iq('.ix').textContent='Dismiss';if(!openIsle('trip',leaveText(leaveMin()),tripText(),10000))return false;iq('.ix').focus({preventScroll:true});return true}
+// A running timer comes first: left from Home shows it, then OK stops it.
+function openClock(){if(!clocks.length)return false;iq('.ix').textContent='Stop';if(!openIsle('timer',clockLong(clockLeft())+' left',clockName(clocks[0])+(clocks.length>1?` · ${clocks.length-1} more`:''),10000))return false;iq('.ix').focus({preventScroll:true});return true}
 function skipTrip(){if(!trip)return;if(trip.key){skipped=[...skipped,trip.key].slice(-40);try{localStorage.setItem('tv-skip-v1',JSON.stringify(skipped))}catch{}}T?.leaveBy?.(0);trip=null;leaveT=0;closeCtl();findTrip()}
-function tripKey(k){clearTimeout(isleTimer);isleTimer=setTimeout(()=>closeCtl(true),10000);if(k==='ok')skipTrip();else if(k==='left'){if(np&&T?.control){closeCtl();openCtl()}}else{closeCtl(true);if(k==='down')move('down')}}
+function tripKey(k){clearTimeout(isleTimer);isleTimer=setTimeout(()=>closeCtl(true),10000);if(k==='ok'){if(open?.kind==='timer'){T?.timer?.(clocks[0]?.id||'none','',0);clocks.shift();closeCtl(true)}else skipTrip()}else if(k==='left'){if(open?.kind==='timer'&&trip){closeCtl();tripShown=true;if(openTrip())return}if(np&&T?.control){closeCtl();openCtl()}}else{closeCtl(true);if(k==='down')move('down')}}
 /** Keeps the next trip current, here and in the corner over other apps. Runs with the TV on another app too. */
 function findTrip(){const was=trip?.key+'|'+leaveT;if(cfg.leave==='cal'){trip=locked()?null:trips().find(x=>x.t>Date.now()-3e5)||null;leaveT=trip?.t||0;T?.leaveBy?.(leaveT)}else{leaveT=T?.leaving?.()||0;trip=leaveT?{t:leaveT,why:'',mins:0,key:''}:null}
  if(was!==trip?.key+'|'+leaveT){leaveSaid=99;if(open?.kind==='trip')closeCtl(true)}else if(open?.kind==='trip'){iq('b').textContent=leaveText(leaveMin());iq('small').textContent=tripText()}}
@@ -544,7 +558,7 @@ function drawIsle(){if(!np){isleSong=isleArt='';if(open?.kind==='ctl')closeCtl(t
  const s=np.title+'|'+np.artist,a=s+'|'+np.art+'|'+(np.aid||''),ring=iq('.rg'),p=np.dur>0?Math.max(0,Math.min(1,np.pos/np.dur)):0;if(a!==isleArt){isleArt=a;isleCover(a)}
  ring.style.display=np.dur>0?'':'none';isle.classList.toggle('ringed',np.dur>0);const v=iq('.v');v.style.transition=p<lastPos||s!==isleSong?'none':'';v.style.strokeDashoffset=100-p*100;lastPos=p;
  if(s!==isleSong){const first=!isleSong;isleSong=s;if(open?.kind==='ctl'){iq('b').textContent=np.title;iq('small').textContent=np.artist}else if(!npGone||first)openIsle('song',np.title,np.artist,4200)}}
-function listen(){const on=showing();if(told2!==on){told2=on;T?.notch?.(on)}if(document.hidden||locked()||root.classList.contains('tvclock'))return;
+function listen(){readClocks();const on=showing();if(told2!==on){told2=on;T?.notch?.(on)}if(document.hidden||locked()||root.classList.contains('tvclock'))return;
  if(T?.playing&&Date.now()>=holdOn){const x=heard();if(x.title&&!x.paused){np=x;npGone=0}else if(np){if(x.title)np=x;if(!npGone)npGone=Date.now();if(open?.kind!=='ctl'&&Date.now()-npGone>(x.paused?600000:6000))np=null}drawIsle()}
  findTrip();const m=leaveMin();if(m!==null){const mark=m>10?60:m>5?10:m>0?5:0;if(mark<leaveSaid&&showing()){if(tvNote('leave',leaveText(m),tripText(),'','',20))leaveSaid=mark}}pose();drawSong2()}
 setInterval(listen,2000);
@@ -619,8 +633,8 @@ window.tvKey=function(k){shrink();const t=now();if(k===lastK&&t-lastT<70)return;
  if(goBy)return stopGo();
  if(dayOn)return stopDay();
  if(inAmb){stopAmb();morning();return}
- if(open?.kind==='ctl')return ctlKey(k);if(open?.kind==='trip')return tripKey(k);if(open?.kind==='ask')return askKey(k);
- if(k==='left'&&document.activeElement?.dataset.k==='navHome'&&(openTrip()||openCtl()))return;
+ if(open?.kind==='ctl')return ctlKey(k);if(open?.kind==='trip'||open?.kind==='timer')return tripKey(k);if(open?.kind==='ask')return askKey(k);
+ if(k==='left'&&document.activeElement?.dataset.k==='navHome'&&(openClock()||openTrip()||openCtl()))return;
  if(k==='ok')return ok();
  if((k==='left'||k==='right')&&'slide'in(document.activeElement?.dataset||{}))return slide(k);
  if((k==='left'||k==='right')&&'muse'in(document.activeElement?.dataset||{})&&musicState().on)return museStep(k);
