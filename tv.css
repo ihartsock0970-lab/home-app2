@@ -15,8 +15,8 @@ html.pin-locked105 #tv,html.pin-locked105 #tvAmb{display:none}
 #tv .icon{display:inline-flex;background:none;width:auto;height:auto;color:inherit;flex:none}
 #tv .icon svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;display:block}
 /* One focus style everywhere: a white plate fades in underneath while the item lifts. */
-#tv .f{position:relative;isolation:isolate;transition:transform .12s cubic-bezier(.2,.8,.3,1)}
-#tv .f:not(.app):not(.shot)::before{content:'';position:absolute;inset:0;border-radius:inherit;background:#fff;opacity:0;z-index:-1;transition:opacity .07s linear}
+#tv .f{position:relative;isolation:isolate;transition:transform .19s cubic-bezier(.22,.9,.32,1)}
+#tv .f:not(.app):not(.shot)::before{content:'';position:absolute;inset:0;border-radius:inherit;background:#fff;opacity:0;z-index:-1;transition:opacity .13s linear}
 #tv .f:focus{transform:scale(var(--lift,1.04));z-index:3}
 #tv .f:not(.app):not(.shot):focus{color:#14161f}
 #tv .f:not(.app):not(.shot):focus::before{opacity:1}
@@ -54,9 +54,9 @@ html.pin-locked105 #tv,html.pin-locked105 #tvAmb{display:none}
 .art{position:absolute;inset:0;display:grid;place-items:center;border-radius:20px;overflow:hidden;background:#30354c;font-weight:650;text-align:center}
 .art img{width:100%;height:100%;object-fit:cover;display:block}
 .art img.sq{width:58%;height:auto;max-width:92px;aspect-ratio:1;border-radius:20px;object-fit:contain}
-.app::after{content:'';position:absolute;inset:-4px;border-radius:24px;border:3.5px solid #fff;opacity:0;transition:opacity .07s linear}
+.app::after{content:'';position:absolute;inset:-4px;border-radius:24px;border:3.5px solid #fff;opacity:0;transition:opacity .13s linear}
 .app:focus::after{opacity:1}
-.nm{position:absolute;left:-20px;right:-20px;top:calc(100% + 9px);text-align:center;font-size:16px;font-weight:650;white-space:nowrap;opacity:0;transition:opacity .07s linear}
+.nm{position:absolute;left:-20px;right:-20px;top:calc(100% + 9px);text-align:center;font-size:16px;font-weight:650;white-space:nowrap;opacity:0;transition:opacity .13s linear}
 .app:focus .nm{opacity:1}
 .lt h2{margin:0 0 11px 4px}
 .lrow{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:12px}
@@ -164,7 +164,7 @@ html.pin-locked105 #tv,html.pin-locked105 #tvAmb{display:none}
 .shots{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
 #tv .shot{--lift:1.05;border-radius:18px;padding:0;height:122px;background:#39405c center/cover;overflow:hidden}
 .shot span{position:absolute;left:0;right:0;bottom:0;padding:20px 14px 9px;font-size:17px;font-weight:640;background:linear-gradient(#0000,#000b)}
-.shot::after{content:'';position:absolute;inset:0;border-radius:18px;border:4px solid #fff;opacity:0;transition:opacity .07s linear}
+.shot::after{content:'';position:absolute;inset:0;border-radius:18px;border:4px solid #fff;opacity:0;transition:opacity .13s linear}
 .shot:focus::after{opacity:1}
 .shot.on span::after{content:'  ✓'}
 .more{display:grid;grid-template-columns:repeat(3,1fr);gap:44px 22px;padding:4px 2px 40px}
@@ -231,7 +231,8 @@ html.tv #pinGate105 button:focus{background:#fff!important;color:#14161f!importa
 #tvIsle .ix{position:absolute;top:50%;right:calc(var(--in) + 12px);transform:translateY(-50%);height:44px;min-height:0;padding:0 20px;margin:0;border:0;border-radius:99px;background:#ffffff1f;color:#fff;font-family:inherit;font-size:17px;font-weight:600;line-height:44px;outline:none;box-shadow:none;visibility:hidden;opacity:0;transition:opacity .2s ease}#tvIsle .ix:focus{background:#fff;color:#14161f}
 #tvNav.trip{z-index:9}#tvNav.trip #tvIsle{--w:520px}.trip #tvIsle .ix{visibility:visible;opacity:1;transition-delay:.12s}.trip #tvIsle .it{right:calc(var(--in) + 136px)}
 /* liquid glass: one still picture per page sits under the panels, so the panels themselves have nothing to draw */
-#tvGlass{position:absolute;inset:0;pointer-events:none}#tvGlass img{position:absolute;inset:0;width:100%;height:100%;display:none;will-change:transform}#tvGlass img.on{display:block}
+#tvGlass{position:absolute;inset:0;pointer-events:none}#tvGlass{visibility:hidden;isolation:isolate}.baked #tvGlass{visibility:visible}#tvGlass img{position:absolute;inset:0;width:100%;height:100%;display:none;z-index:0;will-change:transform}#tvGlass img.in{display:block}#tvGlass img.on{z-index:1}
+html.baked #dashBackdrop083{visibility:hidden}
 .pg.gm{display:grid;visibility:hidden}
 .glass #tv .gz :is(.gc,.sc,.pw,.br,.day,.mi,.card){background:none;box-shadow:none}
 .glass #tv .gz .sc.on{background:color-mix(in srgb,var(--tint,#5a6bd0) 78%,#0000)}.glass #tv .gz .pw.on{background:#d98a2bd9}.glass #tv .gz .mu.on{background:#7a4fd0d0}.glass #tv .gz :is(.day,.mi).sel{background:#4a5bc4cc}.glass #tv .gz .now{background:#2b72bd8c}
