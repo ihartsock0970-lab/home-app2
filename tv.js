@@ -20,7 +20,7 @@ const $=s=>tv.querySelector(s),pgEl=p=>$('#pg'+p),nav=$('#tvNav');
 let page='Home',pane='wake',selDay=dayKey(),idleAt=Date.now(),inAmb=false,held=new Map(),dragLevel=null,confirmOut=false,cities=null,lastQuery='';
 const locked=()=>root.classList.contains('pin-locked105');
 // Writes a block only when it really changed, and keeps the selection where it was.
-const cfg=Object.assign({dark:55,mins:60,lights:true,sleepAt:'',wake:false,wakeAt:'07:00',days:'all',rise:20,alarm:true,snooze:40,beat:1,match:true,heads:true,bars:true,film:true,glass:true,dims:{},leave:'cal',travel:20,leaveAt:'07:45',music:true,playlist:'',playlistName:'',keys:{}},(()=>{try{return JSON.parse(T?.setup?.()||'{}')}catch{return {}}})());
+const cfg=Object.assign({dark:55,mins:60,lights:true,sleepAt:'',wake:false,wakeAt:'07:00',days:'all',rise:20,alarm:true,snooze:40,beat:1,match:true,heads:true,bars:true,film:true,glass:true,talk:true,dims:{},leave:'cal',travel:20,leaveAt:'07:45',music:true,playlist:'',playlistName:'',keys:{}},(()=>{try{return JSON.parse(T?.setup?.()||'{}')}catch{return {}}})());
 if(cfg.dark!==55&&cfg.dims.off===undefined)cfg.dims.off={35:40,75:75,88:75}[cfg.dark]??60;
 const saveCfg=()=>{if(cfg.dims.off>=0)cfg.dark=cfg.dims.off;const keys={};for(const [k,{name,tap,hold}] of Object.entries(cfg.keys))if(tap||hold)keys[k]={name,tap,hold};T?.saveSetup?.(JSON.stringify({...cfg,keys}));repaint()};
 const helper=()=>T?.helper?.()||'off';
@@ -74,7 +74,7 @@ const stepRow=(k,name)=>`<button class="f op row" data-k="${k}" data-step="${k}"
 function step(dir){const k=document.activeElement.dataset.step,n=dir==='right'?5:-5;cfg[k]=k==='travel'?Math.max(0,Math.min(120,cfg.travel+n)):hhmm(mins(cfg[k])+n);document.activeElement.querySelector('em').textContent=stepText(k);clearTimeout(stepT);stepT=setTimeout(saveCfg,500)}
 const rows={
  wake(){cfg.wake=!cfg.wake;saveCfg()},days(){cfg.days=cycle(DAYS.map(x=>x[0]),cfg.days);saveCfg()},rise(){cfg.rise=cfg.rise?0:20;saveCfg()},idle(){localStorage.setItem('home-tv-idle',cycle(IDLES.map(x=>x[0]),idleMin()));repaint()},alarm(){cfg.alarm=!cfg.alarm;saveCfg()},leave(){cfg.leave=cycle(LEAVE.map(x=>x[0]),cfg.leave);saveCfg()},music(){cfg.music=!cfg.music;saveCfg()},wbrief(){localStorage.setItem('home-tv-brief',briefOn()?'0':'1');repaint()},
- glass(){cfg.glass=!cfg.glass;saveCfg();glassShow();glassSoon()},bars(){cfg.bars=!cfg.bars;saveCfg()},film(){cfg.film=!cfg.film;saveCfg();askFilms()},heads(){cfg.heads=!cfg.heads;saveCfg()},match(){cfg.match=!cfg.match;saveCfg();applyDim()},dims(){showDim(true)},mins(){cfg.mins=cycle(MINS.map(x=>x[0]),cfg.mins);saveCfg()},sleepAt(){cfg.sleepAt=cycle(NIGHT,cfg.sleepAt);saveCfg()},
+ talk(){cfg.talk=!cfg.talk;if(!cfg.talk)T?.hushNow?.();saveCfg()},glass(){cfg.glass=!cfg.glass;saveCfg();glassShow();glassSoon()},bars(){cfg.bars=!cfg.bars;saveCfg()},film(){cfg.film=!cfg.film;saveCfg();askFilms()},heads(){cfg.heads=!cfg.heads;saveCfg()},match(){cfg.match=!cfg.match;saveCfg();applyDim()},dims(){showDim(true)},mins(){cfg.mins=cycle(MINS.map(x=>x[0]),cfg.mins);saveCfg()},sleepAt(){cfg.sleepAt=cycle(NIGHT,cfg.sleepAt);saveCfg()},
  rtap(){showRem({v:'pick',id:rem.id,how:'tap'})},rhold(){showRem({v:'pick',id:rem.id,how:'hold'})}};
 // Music lights: the app listens to the TV and drives the bulbs itself, so this only starts, stops and describes it.
 const MUSE=['Gentle','Normal','Strong'];
@@ -232,7 +232,7 @@ Settings(){
  put($('#sMenu'),M.map(([k,n])=>`<button class="f mi ${top===k?'sel':''}" data-k="m${k}" data-pane="${k}">${n}</button>`).join(''));
  const idle=idleMin(),body={
  wall:()=>`<h1>Wallpaper</h1><p>Changes the background on this TV only.</p><div class="pbody shots">${dashPresets.filter(p=>p[2]).map(p=>`<button class="f shot ${selectedDash083()[0]===p[0]?'on':''}" data-k="w${p[0]}" data-wall="${p[0]}" style="background-image:url('${dashPhoto083(p).replace('w=2000','w=420')}')"><span>${esc(p[1])}</span></button>`).join('')}</div>`,
- ask:()=>`<h1>Ask Home</h1><p>Ask about your day, set the lights or add something. ${Object.values(cfg.keys).some(b=>b.tap==='ask'||b.hold==='ask')?'Press your Ask button and talk into the remote.':'To talk instead of type, give a button Ask Home in Remote buttons.'}</p>${/no-function|no-key|bad-key/.test(askNote)?'<p class="need">Gemini still needs to be connected in Supabase.</p>':''}<div class="pbody opts wide"><form id="askTv" class="lf"><input class="f" data-k="ain" data-askin enterkeyhint="send" autocomplete="off" placeholder="Type a question"></form><button class="f op" data-k="atalk" data-asktalk>Talk into the remote</button>${ASK_TRY.map((x,i)=>`<button class="f op" data-k="a${i}" data-asktry="${esc(x)}">${esc(x)}</button>`).join('')}</div>`,
+ ask:()=>`<h1>Ask Home</h1><p>Ask about your day, set the lights or add something. ${Object.values(cfg.keys).some(b=>b.tap==='ask'||b.hold==='ask')?'Press your Ask button and talk into the remote.':'To talk instead of type, give a button Ask Home in Remote buttons.'}</p>${/no-function|no-key|bad-key/.test(askNote)?'<p class="need">Gemini still needs to be connected in Supabase.</p>':''}<div class="pbody opts wide"><form id="askTv" class="lf"><input class="f" data-k="ain" data-askin enterkeyhint="send" autocomplete="off" placeholder="Type a question"></form><button class="f op" data-k="atalk" data-asktalk>Talk into the remote</button>${T?.answer?row('talk','Talk back',cfg.talk?'On':'Off'):''}${ASK_TRY.map((x,i)=>`<button class="f op" data-k="a${i}" data-asktry="${esc(x)}">${esc(x)}</button>`).join('')}</div>`,
  city:()=>`<h1>Weather city</h1><p>${display.city?'Now showing '+esc(display.city.label):'Not set yet'}. Press OK on the box to type.</p><form class="pbody opts" id="cityTv"><input class="f" data-k="cin" data-cityin name="q" enterkeyhint="search" autocomplete="off" placeholder="Search for a city" value="${esc(lastQuery)}">${cities===null?'':cities==='busy'?'<p class="none">Searching…</p>':cities.length?cities.map((c,i)=>`<button type="button" class="f op" data-k="c${i}" data-citytv="${i}">${esc(c.label)}</button>`).join(''):'<p class="none">No matches. Check the spelling and your Wi-Fi.</p>'}</form>`,
 
  wake:()=>`<h1>Wake up</h1><p>Turns on the TV with your lights and an alarm. Keep your phone alarm on too, in case the power fails.</p>${helper()==='off'?macStep('The alarm'):''}<div class="pbody opts wide">${row('wake','Wake me up',cfg.wake?'On':'Off')}${cfg.wake?`${stepRow('wakeAt','Time')}${row('days','Days',label(DAYS,cfg.days))}${row('rise','Sunrise lights',cfg.rise?'On':'Off')}${helper()==='off'?'':row('alarm','Alarm sound',cfg.alarm?'On':'Off')+'<button class="f op" data-k="wtry" data-trywake>Test it: off now, back on in 1 minute</button>'}`:''}</div>${wakeDiary()}`,
@@ -388,19 +388,21 @@ window.tvNote=(kind,title,sub,color,ic,tries=0)=>{if(open?.kind==='ctl'&&PRI[kin
 // tasks, change or tick them, set the alarm and open things. It can't spend or send anything. Changes can be undone, and nothing is
 // deleted until you press OK on the question.
 let ask={on:'',run:0,undo:[],talk:[],at:0,q:'',sure:null,last:[],refs:new Map(),n:0},askTimer=0,askNote='';
-const MIC='<rect x="9.4" y="4" width="5.2" height="9.4" rx="2.6"/><path d="M6.9 11.4a5.1 5.1 0 0 0 10.2 0M12 16.5V20"/>',ASK_TRY=['What does tomorrow look like?','Turn on Breaking Bad','Make it feel like a rainy night','What should I wear today?'];
+const MIC='<rect x="9.4" y="4" width="5.2" height="9.4" rx="2.6"/><path d="M6.9 11.4a5.1 5.1 0 0 0 10.2 0M12 16.5V20"/>',ASK_TRY=['What does tomorrow look like?','Turn on Breaking Bad','Make it feel like a rainy night'];
 const askRef=(kind,id,day='')=>{const k=kind+'|'+id+'|'+day;for(const [f,v] of ask.refs)if(v.k===k)return f;const f=kind+(++ask.n);ask.refs.set(f,{k,kind,id,day});return f};
 function askShow(on,small,big,ms){ask.on=on;if(on!=='sure')ask.sure=null;clearTimeout(askTimer);
  if(document.hidden){T?.askCard?.(small,on==='sure'?big+' Press OK to delete.':big,ms||15000);T?.askWait?.(on==='sure'?ms:0);if(ms)askTimer=setTimeout(()=>{ask.on=''},ms);return}
  const undo=on==='sure'||on==='said'&&ask.undo.length;isle.dataset.ask=on;iq('small').textContent=small;iq('b').textContent=big;iq('.ix').textContent=on==='sure'?'Delete':undo?'Undo':'Dismiss';isle.classList.toggle('one',!small);isle.classList.toggle('undo',!!undo);
  open={kind:'ask',at:Date.now()};clearTimeout(isleTimer);badge(svg(MIC),on==='hear'?'#c8372d':'#3a3f55');pose();
  isle.style.setProperty('--askh',Math.max(63,iq('.it').offsetHeight+30)+'px');(undo?iq('.ix'):nav.querySelector('.on')).focus({preventScroll:true});if(ms)askTimer=setTimeout(askClose,ms)}
-function askClose(){clearTimeout(askTimer);if(ask.on==='hear')T?.hearStop?.();ask.run++;ask.on='';ask.sure=null;if(document.hidden){T?.askWait?.(0);T?.askCard?.('','',0);return}if(open?.kind==='ask'){shut();nav.querySelector('.on').focus({preventScroll:true})}}
+/** Reads the answer aloud in the briefing voice. Quiet while Sleep mode is on. */
+function askTalk(t){if(cfg.talk&&helper()!=='sleeping')T?.answer?.(t.replace(/[“”]/g,''))}
+function askClose(){if(ask.on)T?.hushNow?.();clearTimeout(askTimer);if(ask.on==='hear')T?.hearStop?.();ask.run++;ask.on='';ask.sure=null;if(document.hidden){T?.askWait?.(0);T?.askCard?.('','',0);return}if(open?.kind==='ask'){shut();nav.querySelector('.on').focus({preventScroll:true})}}
 function askStart(){if(locked()||waking)return;if(goBy)stopGo();if(dayOn)stopDay();if(inAmb)stopAmb();if(ask.on==='hear'){T?.hearDone?.();return}ask.run++;if(ask.undo.length)ask.last=ask.undo;ask.undo=[];
- if(!T?.hear){askShow('said','Ask Home','Update Home first, in Settings.',5000);return}askShow('hear','Ask Home','Listening…');T.hear()}
+ if(!T?.hear){askShow('said','Ask Home','Update Home first, in Settings.',5000);return}T.hushNow?.();askShow('hear','Ask Home','Listening…');T.hear()}
 window.tvHeard=(what,words)=>{if(ask.on!=='hear')return;
  if(what==='part'){if(!document.hidden)askShow('hear','Listening…',words);return}if(what==='done')return askSend(words);
- const say={none:"I didn't catch that. Press the button and try again.",offline:'The TV is offline right now.',permission:"Home isn't allowed to use the microphone yet.",missing:"Your remote's microphone isn't available to Home. You can type instead, in Settings."}[what];if(say)askShow('said','Ask Home',say,6000)};
+ const say={none:"I didn't catch that. Press the button and try again.",offline:'The TV is offline right now.',allow:"Choose Allow, then try again.",permission:"Home isn't allowed to use the microphone yet. Open Home and try once from there.",google:"Home has the microphone, but Google's voice service doesn't. Allow it for the Google app in the TV's settings.",missing:"Your remote's microphone isn't available to Home. You can type instead, in Settings."}[what];if(say){askShow('said','Ask Home',say,6000);askTalk(say)}};
 /** What Gemini needs to answer: the time, weather, lights, and the names and times of what's coming up. Never an address, a note or an email. */
 function askSees(){const k=dayKey(),n=new Date(),c=wxNow()?.current,d=wxNow()?.daily,ev=[];
  // The next week in full, then only one-time events further out.
@@ -424,7 +426,9 @@ Answer with ONE JSON object only: {"say": string, "do": [actions]}.
 "all" matters only for events marked (repeats): false changes that one day, true changes every one. Use true only if he clearly says every, always or all of them.
 {"type":"alarm","on":true|false,"time":"HH:MM"}
 {"type":"open","what":"Home|Lights|Calendar|Weather|Settings or an app name from the list"}
-{"type":"play","title":"exact official title","kind":"show|movie","year":number,"on":"Netflix|Hulu|Disney+|Prime Video|Apple TV|YouTube"} opens a show, movie or video. "year" is when it first came out, if you know it. Give "on" only if he names one; the TV finds where it is. For YouTube, "title" is what to search.
+{"type":"play","title":"exact official title","kind":"show|movie","year":number,"on":"Netflix|Hulu|Disney+|Prime Video|Apple TV|YouTube"} opens a show, movie or video. "year" is when it first came out, if you know it. Give "on" only if he names one; the TV finds where it is. For YouTube, "title" is what to search. Never use this for music.
+{"type":"music","kind":"artist|song|album|podcast|mine","title":string,"artist":string} plays on Spotify. "title" is the exact official name; add "artist" for a song or album. For a mood or genre, pick one fitting well-known artist. "mine" plays his own saved playlist and needs no title.
+{"type":"player","do":"pause|play|next|back"} controls music that is already on.
 {"type":"sleep"} starts Sleep mode.
 Only act when he asks for it. Work out dates from the dates list. A time with no am or pm means the next sensible one. If something important is missing or unclear, ask in "say" and do nothing.
 To change or delete, find the ref in the list. If more than one could match, or none does, ask which he means in "say" and do nothing.
@@ -435,10 +439,11 @@ async function askCloud(body){const go=async f=>fetch(syncCfg.url+'/functions/v1
  let r=await go(false);if(r.status===401)r=await go(true);const j=await r.json().catch(()=>({}));if(!r.ok)throw Error(r.status===404?'no-function':j.error||'busy');return j.text||''}
 async function askSend(words){const q=String(words).trim().slice(0,400);if(!q)return askClose();const run=++ask.run;if(Date.now()-ask.at>150000)ask.talk=[];ask.q=q;askShow('think','“'+q+'”','One moment…');let say='',extra=[];
  try{const text=await askCloud({system:askRules(),turns:[...ask.talk,{who:'you',text:q}]});if(run!==ask.run)return;let j;try{j=JSON.parse(text.slice(text.indexOf('{'),text.lastIndexOf('}')+1))}catch{j={say:text.replace(/[{}[\]"]/g,'').slice(0,220),do:[]}}
-  ask.undo=[];ask.sure=null;const r=await askDo(Array.isArray(j.do)?j.do.slice(0,6):[]);if(run!==ask.run)return;const meant=(Array.isArray(j.do)?j.do:[]).some(x=>['event','task','done','change','delete','alarm','play'].includes(x?.type));say=r.length?r.join(' '):meant&&!ask.sure?"I couldn't do that one. Try saying it another way.":String(j.say||'').replace(/\s+/g,' ').trim().slice(0,260)||'Done.';
+  ask.undo=[];ask.sure=null;const r=await askDo(Array.isArray(j.do)?j.do.slice(0,6):[]);if(run!==ask.run)return;const meant=(Array.isArray(j.do)?j.do:[]).some(x=>['event','task','done','change','delete','alarm','play','music'].includes(x?.type));say=r.length?r.join(' '):meant&&!ask.sure?"I couldn't do that one. Try saying it another way.":String(j.say||'').replace(/\s+/g,' ').trim().slice(0,260)||'Done.';
   ask.talk=[...ask.talk,{who:'you',text:q},{who:'home',text:JSON.stringify({say,do:j.do||[]}).slice(0,1500)}].slice(-6);ask.at=Date.now();askNote=''}
  catch(e){if(run!==ask.run)return;askNote=e.message;say={'no-function':"Gemini isn't connected yet. Finish the Supabase steps first.",'no-key':"Gemini isn't connected yet: the key is missing in Supabase.",'bad-key':"Google didn't accept the key. Check it in Supabase.",limit:"That's all the free questions for now. Try again later."}[e.message]||(navigator.onLine===false?'The TV is offline right now.':"I couldn't get an answer. Try again in a moment.")}
- if(ask.sure){askShow('sure','“'+q+'”',ask.sure.q,15000);return}
+ if(ask.sure){askShow('sure','“'+q+'”',ask.sure.q,15000);askTalk(ask.sure.q);return}
+ askTalk(say);
  askShow('said','“'+q+'”',say,ask.undo.length?14000:Math.min(16000,5000+say.length*60))}
 /** Carries out what was asked. Everything is checked here first, whatever came back. Returns lines that say what really happened. */
 async function askDo(list){const out=[],date=x=>/^\d{4}-\d\d-\d\d$/.test(x||'')&&!isNaN(asDate(x))&&dayKey(asDate(x))===x?x:'',time=x=>/^([01]\d|2[0-3]):[0-5]\d$/.test(x||'')?x:'',name=x=>String(x||'').replace(/\s+/g,' ').trim().slice(0,150),when=d=>d===dayKey()?'today':d===shift(dayKey(),1)?'tomorrow':asDate(d).toLocaleDateString('en-US',{weekday:'long',month:'short',day:'numeric'});let saved=false;const gone=[];
@@ -454,6 +459,8 @@ async function askDo(list){const out=[],date=x=>/^\d{4}-\d\d-\d\d$/.test(x||'')&
   else if(a.type==='undo'){const u=ask.last;ask.last=[];if(u.length){[...u].reverse().forEach(x=>x());saved=true;out.push('Undone.')}else out.push("There's nothing to undo.")}
   else if(a.type==='alarm'){const h=time(a.time),old=[cfg.wake,cfg.wakeAt];if(a.on===false)cfg.wake=false;else if(h||cfg.wakeAt){cfg.wake=true;if(h)cfg.wakeAt=h}saveCfg();ask.undo.push(()=>{[cfg.wake,cfg.wakeAt]=old;saveCfg()});out.push(cfg.wake?`Your TV alarm is set for ${t12(cfg.wakeAt)}${cfg.days==='all'?'':', '+label(DAYS,cfg.days).toLowerCase()}.`:'Your TV alarm is off.')}
   else if(a.type==='open'){const w=String(a.what||'').trim().toLowerCase(),pg=PAGES.find(x=>x[0].toLowerCase()===w),ap=APPS.find(([id,,nm])=>[id,nm,dockApps.find(x=>x.id===id)?.name].some(x=>x&&x.toLowerCase()===w));if(pg&&!document.hidden)go(pg[0]);else if(ap)T?.launch(ap[1])}
+  else if(a.type==='music'||a.type==='play'&&/spotify/i.test(a.on||'')){const l=await playMusic(a.kind,name(a.title),name(a.artist));if(l)out.push(l)}
+  else if(a.type==='player'){const x=heard();if(!x.title||!T?.control){out.push("Nothing's playing right now.");continue}if(a.do==='next'||a.do==='back')T.control(a.do==='back'?'prev':'next');else if(!!x.paused===(a.do==='play'))T.control('toggle');setTimeout(listen,1200)}
   else if(a.type==='play'){const l=await playTitle(name(a.title),a.kind,Number(a.year)||0,String(a.on||''));if(l)out.push(l)}
   else if(a.type==='sleep')T?.sleep?.(true)}
  if(saved){savePlan();render()}
@@ -477,6 +484,16 @@ async function playTitle(title,kind,year,on){if(!title)return '';const want=/net
  if(to){T?.play?.(pkgOf(to),links[to]);return `Opening ${title} on ${nameOf(to)}.`}
  if(want){T?.launch?.(pkgOf(want));return `I couldn't find ${title} there, so I opened ${nameOf(want)}.`}
  return `I couldn't find where to watch ${title}. Try saying the app too, like “on Netflix.”`}
+const SPOT={artist:[['P1902','artist']],album:[['P2205','album']],song:[['P2207','track'],['P2205','album']],podcast:[['P5916','show']]};
+async function findSpot(kind,title,artist){const props=SPOT[kind].map(x=>x[0]).join('|'),look=async q=>(await wiki({action:'query',list:'search',srsearch:q+' haswbstatement:'+props,srlimit:'12'})).query?.search?.map(x=>x.title).filter(x=>/^Q\d+$/.test(x))||[];
+ let hits=artist?await look(title+' '+artist):[];if(!hits.length)hits=await look(title);if(!hits.length)return null;
+ const e=(await wiki({action:'wbgetentities',ids:hits.join('|'),props:'labels|aliases|descriptions',languages:'en|mul'})).entities||{},lab=q=>e[q]?.labels?.en?.value||e[q]?.labels?.mul?.value||'';
+ const score=(q,i)=>{const d=plain(e[q]?.descriptions?.en?.value||''),same=plain(lab(q))===plain(title),also=(e[q]?.aliases?.en||[]).some(a=>plain(a.value)===plain(title));if(!same&&!also)return -1;const fits={artist:/\b(singer|rapper|dj|band|musician|producer|group|duo|trio|songwriter|composer|artist|orchestra|pianist|guitarist)\b/,album:/\b(album|ep|mixtape|soundtrack)\b/,song:/\b(song|single|track|recording)\b/,podcast:/\b(podcast|show)\b/}[kind].test(d);return (same?6:3)+(fits?4:-2)+(artist?(d.includes(plain(artist))?5:-4):0)-i*.1};
+ for(const [s,q] of hits.map((q,i)=>[score(q,i),q]).filter(x=>x[0]>0).sort((a,b)=>b[0]-a[0]).slice(0,3)){const c=(await wiki({action:'wbgetclaims',entity:q})).claims||{};for(const [prop,type] of SPOT[kind]){const v=(c[prop]||[]).filter(x=>x.rank!=='deprecated').sort((a,b)=>(b.rank==='preferred')-(a.rank==='preferred'))[0]?.mainsnak?.datavalue?.value;if(/^[A-Za-z0-9]{22}$/.test(v||''))return {uri:`spotify:${type}:${v}`,name:lab(q)}}}return null}
+async function playMusic(kind,title,artist){if(!T?.spotify)return 'Update Home first, in Settings.';if(kind==='mine'||!title&&!artist){T.spotify(cfg.playlist||'');return cfg.playlist?`Playing ${cfg.playlistName||'your playlist'}.`:'Opening Spotify.'}
+ if(!SPOT[kind])kind=artist&&title&&plain(artist)!==plain(title)?'song':'artist';if(!title)title=artist;try{let f=await findSpot(kind,title,kind==='song'||kind==='album'?artist:'');if(f){T.spotify(f.uri);return `Playing ${f.name}${artist&&kind!=='artist'?' by '+artist:''}.`}
+  if(kind!=='artist'&&kind!=='podcast'&&artist&&(f=await findSpot('artist',artist,''))){T.spotify(f.uri);return `I couldn't find that ${kind}, so I'm playing ${f.name}.`}}catch{}
+ T.spotify('find:'+[title,kind==='artist'?'':artist].filter(Boolean).join(' '));return `I couldn't find ${title} directly, so I opened Spotify's search.`}
 /** Keeps a copy first, so Undo puts back exactly what was there. */
 function askKeep(kind,x){const key=kind==='e'?'events':'tasks',old=JSON.stringify(x);return made=>{plan[key]=plan[key].filter(y=>y.id!==made);const was=JSON.parse(old),i=plan[key].findIndex(y=>y.id===was.id);if(i<0)plan[key].push(was);else plan[key][i]=was}}
 const askSkip=(x,day)=>{x.skippedDays=[...new Set([...(x.skippedDays||[]),day])]};
@@ -491,10 +508,10 @@ function askChange(f,title,day,at,end,all,when){const x=(f.kind==='e'?plan.event
  const which=series?(all?', every time':`, just ${when(made?y.date:f.day)}`):'',moved=y.date!==(series?(made?f.day:y.date):was.date)||day&&day!==was.date&&!series;
  return title&&!at&&!day&&!end?`Renamed ${was.title} to ${title}${which}.`:at&&was.time&&!moved?`Moved ${y.title} from ${t12(was.time)} to ${t12(at)}${which}.`:end&&!at&&!day?`${y.title} now ends at ${t12(y.end)}${which}.`:`Moved ${y.title} to ${when(y.date)}${y.time?' at '+t12(y.time):''}.`}
 function askDelete(){const s=ask.sure;ask.sure=null;if(!s)return;ask.undo=[];for(const {f,all} of s.lose){const key=f.kind==='e'?'events':'tasks',x=plan[key].find(y=>y.id===f.id);if(!x)continue;const back=askKeep(f.kind,x);ask.undo.push(()=>back());if(all)plan[key]=plan[key].filter(y=>y.id!==f.id);else askSkip(x,f.day)}
- savePlan();render();ask.talk=[];askShow('said','Ask Home',s.lose.length===1?`Deleted ${s.lose[0].x}.`:`Deleted ${s.lose.length} things.`,14000)}
+ savePlan();render();ask.talk=[];askShow('said','Ask Home',s.lose.length===1?`Deleted ${s.lose[0].x}.`:`Deleted ${s.lose.length} things.`,14000);askTalk('Deleted.')}
 window.tvAskOk=()=>{if(ask.on==='sure')askDelete()};window.tvAskNo=()=>askClose();
 function askColor(c){const [r,g,b]=[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)/255),x=Math.max(r,g,b),d=x-Math.min(r,g,b),h=d?(x===r?((g-b)/d+6)%6:x===g?(b-r)/d+2:(r-g)/d+4)*60:0;return `hue:${Math.round(h)} saturation:${x?(d/x).toFixed(2):0}`}
-function askUndo(){const l=ask.undo.reverse();ask.undo=[];l.forEach(f=>f());savePlan();render();ask.talk=[];askShow('said','Ask Home','Undone.',2500)}
+function askUndo(){const l=ask.undo.reverse();ask.undo=[];l.forEach(f=>f());savePlan();render();ask.talk=[];askShow('said','Ask Home','Undone.',2500);askTalk('Undone.')}
 function askKey(k){if(k==='ok'){if(ask.on==='sure')return askDelete();if(ask.on==='said'&&ask.undo.length)return askUndo();if(ask.on==='hear')return T?.hearDone?.()}askClose()}
 // Music controls: left from Home in the menu.
 function openCtl(){if(!np||!T?.control)return false;if(!openIsle('ctl',np.title,np.artist,10000))return false;iq('[data-m=toggle]').focus({preventScroll:true});return true}
