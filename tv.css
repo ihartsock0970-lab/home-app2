@@ -240,3 +240,10 @@ html.baked #dashBackdrop083{visibility:hidden}
 .glass #tvSong2{background:#0c0d1280;border-color:#ffffff30}.glass #tvSong2.big{background:#0c0d12b8}
 /* quick: the wallpaper and each page stay on their own layers, so a press only redraws the item that changed */
 html.tv #dashBackdrop083,.pg.on,#tvNav{will-change:transform}
+/* Ask Home: the notch grows to fit the answer */
+#tvNav.ask{z-index:9}#tvNav.ask #tvIsle{--w:700px}#tvNav.ask.big #tvIsle .ig{bottom:calc(100% + 3px - var(--askh,63px));border-radius:32px;background:#14161ff5;transition:left var(--ease),right var(--ease),top var(--ease),bottom .35s cubic-bezier(.22,.9,.32,1)}
+.ask #tvIsle .it{top:12px;transform:none!important;display:flex;flex-direction:column-reverse;right:calc(var(--in) + 28px);left:calc(var(--in) + 74px)}.ask #tvIsle .undo .it,.ask #tvIsle.undo .it{right:calc(var(--in) + 126px)}
+.ask #tvIsle b{white-space:normal;font-size:21px;line-height:27px;display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical}.ask #tvIsle small{font-size:16px;line-height:21px}
+.ask #tvIsle .in{top:31px}.ask #tvIsle[data-ask=hear] .in{animation:askhear 1.3s ease-in-out infinite}.ask #tvIsle[data-ask=think] b{animation:askwait 1.1s ease-in-out infinite alternate}
+.ask #tvIsle.undo .ix{visibility:visible;opacity:1;top:31px;transition-delay:.12s}
+@keyframes askhear{50%{box-shadow:0 0 0 9px #c8372d40}}@keyframes askwait{from{opacity:.45}to{opacity:1}}
